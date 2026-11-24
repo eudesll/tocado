@@ -25,7 +25,8 @@ npm test                      # Node >= 20, sem dependências
 - **Palco** — setlists feitos com as músicas do repertório; arraste para adicionar,
   remover e reordenar. Modo tela cheia com letra grande e atalhos de teclado.
 - **Geral** — paleta `Ctrl/⌘ + K`, drawers, ícones SVG próprios, backup/importação JSON
-  em Ajustes, dados de teste, sincronização entre abas e acessibilidade por teclado.
+  e importação de CSV (`música,cantor`) em Ajustes, dados de teste, sincronização entre
+  abas e acessibilidade por teclado.
 
 ## Estrutura
 
@@ -33,6 +34,7 @@ npm test                      # Node >= 20, sem dependências
 index.html            SPA, sprite de ícones, drawer, paleta e toast
 css/styles.css        Tokens visuais, temas e layout responsivo
 js/storage.js         Persistência, sanitização e migração
+js/csv.js             Leitura do CSV "música,cantor"
 js/spaced-repetition.js  SM-2, agendamento e domínio
 js/app.js             Telas e interações
 js/*.js               HTTP, fotos, tom, letra e YouTube

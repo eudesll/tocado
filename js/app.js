@@ -2650,6 +2650,69 @@
     toast('Dados de teste adicionados: 3 cantores e 4 músicas.');
   }
 
+  function importCsvText(text) {
+    var parsed = Csv.records(text);
+    if (!parsed.items.length) {
+      toast('Nenhuma linha válida encontrada no CSV.');
+      return;
+    }
+
+    var addedSingers = 0;
+    var addedSongs = 0;
+    var duplicates = 0;
+
+    parsed.items.forEach(function (item) {
+      var singerNameRaw = Store.text(item.singer, 200).trim();
+      var songTitle = Store.text(item.title, 300).trim();
+      if (!singerNameRaw || !songTitle) return;
+
+      var singerKey = norm(singerNameRaw);
+      var singer = null;
+      for (var i = 0; i < state.singers.length; i++) {
+        if (norm(state.singers[i].name) === singerKey) { singer = state.singers[i]; break; }
+      }
+      if (!singer) {
+        singer = {
+          id: Store.generateId('singer'), name: singerNameRaw,
+          genre: '', notes: '', photo: null, photoUrl: null, photoSource: null,
+          photoMissing: false, photoPending: false, photoUpdatedAt: null
+        };
+        state.singers.push(singer);
+        addedSingers++;
+      }
+
+      var titleKey = norm(songTitle);
+      var exists = state.songs.some(function (song) {
+        return norm(song.title) === titleKey && norm(singerName(song.singerId)) === singerKey;
+      });
+      if (exists) { duplicates++; return; }
+
+      var id = Store.generateId('song');
+      state.songs.push({
+        id: id, title: songTitle, singerId: singer.id,
+        genre: '', key: '', keyName: '', keySource: '',
+        difficulty: 1, duration: null,
+        lyrics: '', lyricsSource: '', notes: '',
+        sections: [], youtubeVideos: [], youtubeSearchUrl: '',
+        createdAt: new Date().toISOString(), card: SRS.newCard(id),
+        keyPending: false, lyricsPending: false
+      });
+      addedSongs++;
+    });
+
+    var clean = Store.sanitizeState(state);
+    if (!clean.ok) { toast('Erro ao validar os dados: ' + clean.error); return; }
+    state = clean.state;
+    state.songs.forEach(ensureCard);
+    if (!save()) { toast('Não foi possível salvar os dados importados.'); return; }
+    render();
+
+    var ignored = parsed.skipped + duplicates;
+    toast('CSV importado: ' + addedSongs + (addedSongs === 1 ? ' música' : ' músicas') +
+      ' e ' + addedSingers + (addedSingers === 1 ? ' cantor' : ' cantores') + ' adicionados.' +
+      (ignored ? ' ' + ignored + (ignored === 1 ? ' linha ignorada.' : ' linhas ignoradas.') : ''));
+  }
+
   function renderData(container, actions) {
     actions.innerHTML = '';
     var bytes = Store.estimateSize(state);
@@ -2669,6 +2732,13 @@
       '<button class="btn btn-ghost" data-action="import-data">' + icon('upload') + ' Importar JSON</button>' +
       '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
       '</div></div>';
+
+    html += '<div class="panel"><h3>Importar lista CSV</h3>' +
+      '<p class="muted">Cada linha no formato <code>música,cantor</code>. Cantores novos são criados automaticamente e músicas repetidas são ignoradas.</p>' +
+      '<pre class="csv-example">música,cantor\nConstrução,Chico Buarque\nÁguas de Março,Djavan</pre>' +
+      '<button class="btn" data-action="import-csv">' + icon('upload') + ' Escolher arquivo CSV</button>' +
+      '<input type="file" id="csvFile" accept=".csv,text/csv" hidden>' +
+      '</div>';
 
     html += '<div class="panel"><h3>Resumo do armazenamento</h3>' +
       '<p class="muted">Cantores: <strong>' + state.singers.length + '</strong> · Músicas: <strong>' + state.songs.length +
@@ -2738,6 +2808,21 @@
         toast('Não foi possível ler o arquivo.');
       };
       reader.readAsText(file);
+    });
+
+    $('#csvFile').addEventListener('change', function (e) {
+      var input = e.target;
+      var file = input.files && input.files[0];
+      input.value = ''; // permite selecionar o mesmo arquivo novamente
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        toast('CSV muito grande (limite de 2 MB).');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () { importCsvText(reader.result); };
+      reader.onerror = function () { toast('Não foi possível ler o arquivo CSV.'); };
+      reader.readAsText(file, 'utf-8');
     });
   }
 
@@ -3062,6 +3147,7 @@
       case 'add-debug-data': addDebugData(); break;
       case 'export-data': exportData(); break;
       case 'import-data': $('#importFile') && $('#importFile').click(); break;
+      case 'import-csv': $('#csvFile') && $('#csvFile').click(); break;
       case 'reset-data':
         if (confirm('Tem certeza? Todos os dados serão apagados definitivamente.')) {
           if (confirm('Confirme novamente: REDEFINIR todos os dados?')) {
