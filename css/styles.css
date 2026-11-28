@@ -1795,3 +1795,220 @@ code {
   .table-wrap { overflow: visible; }
   a { color: #000; text-decoration: none; }
 }
+
+
+/* =========================================================================
+ * Acabamento premium — direção visual e motion com intenção
+ * Referência: emilkowalski/skills (design engineering / motion).
+ * Regras aplicadas: motion só quando há feedback ou continuidade espacial;
+ * keyboard-first não anima; transform/opacity no compositor; easing custom;
+ * contraste, régua tipográfica, números tabulares e hover em pointer fino.
+ * ========================================================================= */
+:root {
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --dur-press: 120ms;
+  --dur-ui: 200ms;
+  --dur-surface: 280ms;
+  --dur-drawer: 360ms;
+  --hairline: color-mix(in srgb, var(--border) 78%, transparent);
+}
+:root[data-theme="light"] {
+  --page-glow-1: rgba(191, 74, 43, .10);
+  --page-glow-2: rgba(224, 167, 51, .09);
+}
+:root[data-theme="dark"] {
+  --page-glow-1: rgba(229, 118, 79, .09);
+  --page-glow-2: rgba(232, 185, 94, .05);
+}
+
+/* Papel com profundidade: gradientes com stops intermediários evitam banding. */
+body {
+  background-image:
+    radial-gradient(1200px 680px at 6% -16%,
+      var(--page-glow-1) 0%, rgba(191, 74, 43, .055) 24%,
+      rgba(191, 74, 43, .018) 52%, transparent 74%),
+    radial-gradient(900px 540px at 102% -6%,
+      var(--page-glow-2) 0%, rgba(224, 167, 51, .04) 30%, transparent 66%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+}
+
+/* Cabeçalho: linha de papel, marco tipográfico e indicador ancorado. */
+.app-header {
+  min-height: 70px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom-color: var(--hairline);
+}
+.brand { gap: 12px; }
+.brand-name {
+  font-size: 22px; font-weight: 700;
+  letter-spacing: -.04em; line-height: 1;
+}
+.nav-item {
+  font-size: 13.5px; letter-spacing: -.01em;
+  transition: color var(--dur-ui) var(--ease-out);
+}
+.nav-item::after {
+  content: ""; position: absolute; left: 0; right: 0;
+  bottom: 10px; height: 2px; border-radius: 99px;
+  background: var(--accent);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+.nav-item.active::after { transform: scaleX(1); }
+.nav-item:active, .tool-btn:active { transform: scale(.97); }
+
+/* Hierarquia editorial: contraste de escala, tracking curto, linha longa contida. */
+.main { padding-top: clamp(32px, 5vw, 60px); }
+.page-head { align-items: flex-end; margin-bottom: clamp(26px, 4vw, 42px); }
+.page-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 10px; letter-spacing: .16em;
+}
+.page-eyebrow::before {
+  content: ""; width: 5px; height: 5px; flex: 0 0 5px;
+  border-radius: 50%; background: var(--accent);
+}
+.page-head h1 {
+  font-size: clamp(40px, 5.4vw, 64px); font-weight: 600;
+  letter-spacing: -.045em; line-height: 1;
+}
+.view-subtitle { max-width: 65ch; font-size: 15px; }
+.section-title {
+  font-family: var(--font-display); font-size: 21px;
+  font-weight: 600; letter-spacing: -.02em;
+}
+.section-heading-row .section-title { display: inline-flex; align-items: center; }
+.section-heading-row .section-title::after {
+  content: ""; width: 34px; height: 1px; margin-left: 8px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
+}
+
+/* Números com largura estável — nada de jitter quando o valor muda. */
+.stat-value, .badge, .list-count, .stage-num, .unit-mark, .unit-tag,
+.ready-pct, .stage-item-mastery, .rep-meta, .palette-hint {
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 9px; letter-spacing: .13em; text-transform: uppercase;
+}
+.stat-value { font-size: 24px; letter-spacing: -.04em; }
+
+/* Superfícies: sombra em camadas e borda quase invisível. */
+.panel, .song-card, .setlist-card, .pick-row, .section-review, .ready-list {
+  border-color: var(--hairline);
+  box-shadow: 0 1px 2px rgba(31, 29, 23, .035),
+              0 22px 44px -34px rgba(31, 29, 23, .45);
+  transition: transform var(--dur-surface) var(--ease-out),
+              border-color var(--dur-ui) ease,
+              box-shadow var(--dur-surface) var(--ease-out);
+}
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .song-card,
+:root[data-theme="dark"] .setlist-card,
+:root[data-theme="dark"] .pick-row,
+:root[data-theme="dark"] .section-review,
+:root[data-theme="dark"] .ready-list {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35),
+              0 22px 44px -30px rgba(0, 0, 0, .85);
+}
+
+/* Feedback de toque: o botão responde imediatamente, soltar é ainda mais rápido. */
+.btn, .icon-btn, .tool-btn, .rating-btn, .stage-btn {
+  transition: transform var(--dur-press) var(--ease-out),
+              background-color var(--dur-ui) ease,
+              border-color var(--dur-ui) ease,
+              color var(--dur-ui) ease,
+              box-shadow var(--dur-ui) var(--ease-out);
+}
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled),
+.tool-btn:active, .rating-btn:active, .stage-btn:active {
+  transform: scale(.97);
+}
+.btn-primary {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--primary) 88%, white 12%), var(--primary) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12),
+              0 1px 2px rgba(31, 29, 23, .12),
+              0 10px 24px -14px rgba(31, 29, 23, .55);
+}
+:root[data-theme="dark"] .btn-primary {
+  background-image: linear-gradient(180deg, var(--primary), var(--primary-hover));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5),
+              0 10px 24px -14px rgba(0, 0, 0, .9);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { transform: translateY(-1px); }
+  .song-card:hover, .setlist-card:hover, .pick-row:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Foco visível com halo curto e consistente. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.search:focus, .field input:focus, .field select:focus, .field textarea:focus {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Hero: marca d'água da clave e pentagrama como textura de fundo. */
+.hero { position: relative; isolation: isolate; overflow: hidden; }
+.hero-watermark {
+  position: absolute; z-index: 0; pointer-events: none;
+  top: -18px; right: clamp(180px, 38%, 470px);
+  width: clamp(120px, 17vw, 200px); height: auto;
+  color: var(--accent); opacity: .09;
+  transform: rotate(-13deg);
+  fill: none; stroke: currentColor; stroke-width: 1.1;
+}
+.hero-main, .hero-aside { position: relative; z-index: 1; }
+.hero h2 { letter-spacing: -.035em; font-weight: 600; }
+.hero .staff { opacity: .6; }
+.readiness > span { transition: width var(--dur-surface) var(--ease-out); }
+
+/* Tooltip: primeiro aparece com atraso; os seguintes, na hora. */
+.tip-body {
+  transition: transform 140ms var(--ease-out),
+              opacity 140ms ease,
+              visibility 140ms ease;
+}
+body.tip-active .tip-body { transition-duration: 0ms; }
+
+/* Paleta é mouse/keyboard de alta frequência: abre instantaneamente. */
+.palette { animation: none; }
+.palette-overlay { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.palette-item { transition: background-color 100ms ease, color 100ms ease; }
+
+/* Drawer/toast são eventos ocasionais: movimento curto, com curva própria. */
+.modal { animation: drawer-in var(--dur-drawer) var(--ease-drawer) both; }
+@keyframes drawer-in {
+  from { transform: translateX(34px); opacity: .4; }
+  to { transform: none; opacity: 1; }
+}
+.toast {
+  animation: toast-in 260ms var(--ease-drawer) both;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), var(--shadow-lg);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 10px) scale(.98); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* Movimento reduzido: mantém cor/opacidade, corta deslocamento. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .btn, .icon-btn, .tool-btn, .rating-btn, .stage-btn,
+  .song-card, .setlist-card, .pick-row, .nav-item::after,
+  .tip-body, .modal, .toast, .readiness > span {
+    transition-duration: .01ms !important;
+  }
+}

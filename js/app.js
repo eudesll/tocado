@@ -669,6 +669,7 @@
       '<button class="btn btn-primary" data-action="add-song">' + icon('plus') + ' Música</button>';
 
     var html = '<section class="hero">' +
+      '<svg class="hero-watermark" aria-hidden="true" focusable="false"><use href="#i-clef"></use></svg>' +
       '<div class="hero-main">' +
       '<p class="hero-eyebrow">' + (weak.length ? 'Sugestão de hoje' : 'Sem pendências') + '</p>' +
       '<h2>' + (weak.length ? 'Seu ensaio de hoje' : 'Tudo em dia por aqui') + '</h2>' +
@@ -3284,6 +3285,25 @@
       renderPalette();
     });
   }
+  // Tooltips: o primeiro espera um instante; os seguintes abrem sem atraso.
+  var tipHoverCount = 0;
+  document.addEventListener('pointerover', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var tip = e.target.closest('.tip');
+    if (!tip) return;
+    if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tip') === tip) return;
+    tipHoverCount++;
+    document.body.classList.add('tip-active');
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var tip = e.target.closest('.tip');
+    if (!tip) return;
+    if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tip') === tip) return;
+    tipHoverCount = Math.max(0, tipHoverCount - 1);
+    if (!tipHoverCount) document.body.classList.remove('tip-active');
+  });
+
   // Se o embed falhar (ex.: erro 153), troca o player por um poster com link direto.
   window.addEventListener('message', function (e) {
     if (!currentVideoId || !YouTube.isYoutubeOrigin(e.origin)) return;
