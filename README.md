@@ -43,6 +43,13 @@ sw.js                 Cache do app shell
 tests/                Testes com node:test
 ```
 
+## Identidade
+
+Tokens "Partitura viva": papel quente, tinta escura, lápis coral e âmbar; serifada nos
+títulos e mono em números e tons. O movimento tem intenção: toque responde em 120 ms,
+superfícies ocasionais usam curvas próprias e ações de teclado (como a paleta) não animam.
+Transições usam apenas `transform`/`opacity` e respeitam `prefers-reduced-motion`.
+
 ## Método
 
 Repetição espaçada (Ebbinghaus), efeito do teste (Roediger & Karpicke) e prática
