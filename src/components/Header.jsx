@@ -9,7 +9,8 @@ const NAV = [
   { view: 'dashboard', label: 'Hoje', icon: 'today' },
   { view: 'songs', label: 'Repertório', icon: 'library' },
   { view: 'setlists', label: 'Setlists', icon: 'setlists' },
-  { view: 'practice', label: 'Ensaios', icon: 'practice' }
+  { view: 'practice', label: 'Ensaios', icon: 'practice' },
+  { view: 'tools', label: 'Utilitários', icon: 'tools' }
 ];
 
 // A ficha da música e "Como funciona" vivem dentro de Repertório e Ensaios.

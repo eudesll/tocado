@@ -421,3 +421,52 @@
 @media (prefers-reduced-motion: reduce) {
   .verse-cur { animation: fade-only 120ms ease both; }
 }
+
+/* ---------- Utilitários ---------- */
+.tools > .pill-tabs { margin-bottom: clamp(20px, 3vw, 32px); }
+.tools-tuner { max-width: 520px; }
+.tools-tuner .tuner { padding: 24px; }
+.tools-tuner .tuner-note { min-height: 104px; font-size: clamp(72px, 12vw, 96px); }
+.tools-tuner .tuner-meter { height: 34px; }
+.tools-tuner > p { margin-top: 12px; }
+
+.chord-search { display: flex; gap: 8px; max-width: 560px; }
+.chord-search .search-field { flex: 1; }
+.chord-error { margin: 8px 0 0; color: var(--danger); }
+.chord-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chord-root { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding-top: 6px; padding-bottom: 6px; line-height: 1.1; }
+.chord-root b { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
+.chord-root small { font-size: 10.5px; opacity: .75; }
+.chord-head { margin-top: clamp(24px, 4vw, 40px); }
+.chord-symbol {
+  margin: 0; padding-top: .06em; font-family: var(--font-display); font-style: italic; font-weight: 400;
+  font-size: clamp(64px, 10vw, 120px); line-height: .95; letter-spacing: -.02em;
+}
+.chord-name { margin: 8px 0 14px; color: var(--text-soft); font-size: 16px; }
+.chord-sub { margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.gdiagrams { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.gcard { margin: 0; padding: 14px 12px 10px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.gcard figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.gcode { font-size: 12px; letter-spacing: .02em; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gdiagram { display: block; width: 100%; max-width: 170px; margin: 0 auto; }
+.g-fret, .g-string { stroke: color-mix(in srgb, var(--text) 32%, transparent); stroke-width: 1; }
+.g-string { stroke-width: 1.2; }
+.g-nut { fill: var(--text); }
+.g-fretnum { fill: var(--muted); font-size: 11px; }
+.g-open, .g-mute { fill: var(--muted); font-size: 12px; }
+.g-dot { fill: var(--text); }
+.g-root { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.g-barre { fill: var(--text); }
+.piano-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.piano { display: block; width: 100%; max-width: 560px; height: auto; }
+.p-white { fill: #f4efe6; stroke: color-mix(in srgb, var(--text) 25%, transparent); }
+.p-black { fill: #1b1814; stroke: #000; }
+.p-white.p-on, .p-black.p-on { fill: color-mix(in srgb, var(--accent) 55%, #f4efe6); }
+.p-black.p-on { fill: color-mix(in srgb, var(--accent) 80%, #1b1814); }
+.p-root { fill: var(--accent) !important; }
+.p-label { font-size: 10px; font-weight: 600; fill: #1b1814; }
+.p-label-out { fill: var(--text-soft); }
+@media (max-width: 640px) {
+  .gdiagrams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chord-root { min-width: 46px; }
+}

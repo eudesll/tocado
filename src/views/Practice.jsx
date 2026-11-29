@@ -10,7 +10,6 @@ import { formatInterval, GRADES, gradeLabel } from '../lib/srs.js';
 import { practiceUnits, markLetter, keyCaption } from '../lib/music.js';
 import { fold, plural } from '../lib/text.js';
 import { useToast } from '../state/toast.jsx';
-import { Tuner } from '../components/Tuner.jsx';
 import { LyricsGuide } from '../components/LyricsGuide.jsx';
 
 
@@ -201,7 +200,6 @@ function Rate({ song, sectionId, onDone }) {
           ? <span className={'chip' + (focusStatus.confidence <= 2 || focusStatus.due ? ' chip-hot' : '')}>{sectionStatusText(focusStatus)}</span>
           : <span className={'chip' + (daysUntil(card.due) < 0 ? ' chip-hot' : '')}>{dueLabel(card)}</span>}</>}
         actions={<>
-          <button type="button" className="btn btn-line btn-lg" onClick={() => document.getElementById('afinador')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}><Icon name="mic" /> Afinador</button>
           {focusSection && <a className="btn btn-line btn-lg" href={hrefFor('practice', song.id)}>Música inteira</a>}
           <a className="btn btn-ghost btn-lg" href="#/ensaios">Cancelar ensaio</a>
         </>}
@@ -251,7 +249,6 @@ function Rate({ song, sectionId, onDone }) {
           </div>
         </div>
         <aside className="aside-stack">
-          <Tuner />
           <div className="panel center">
             <SectionTitle as="h3" tip="A borda mostra os tons maiores e o interior, os menores; a relativa aparece marcada.">Círculo das quintas</SectionTitle>
             <CircleOfFifths songKey={song.key} />

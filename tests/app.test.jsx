@@ -90,14 +90,37 @@ test('ensaio: notas pelo teclado, conclusão e resultado', async () => {
   assert.ok(await screen.findByRole('heading', { name: 'Música firme.' }));
 });
 
-test('afinador aparece no ensaio e explica quando não há áudio', async () => {
+test('afinador fica em Utilitários, não no ensaio', async () => {
   render(<App initialState={sampleState()} />);
   await go('#/ensaios/m1');
+  await screen.findByText('Pratique trecho a trecho');
+  assert.equal(screen.queryByRole('heading', { name: 'Afinador' }), null);
+  await go('#/utilitarios');
   assert.ok(await screen.findByRole('heading', { name: 'Afinador' }));
+  assert.ok(screen.getByRole('link', { name: /Utilitários/ }).getAttribute('aria-current'));
   fireEvent.click(screen.getByRole('button', { name: /Tocar Lá/ }));
   assert.ok(await screen.findByRole('alert'));
   fireEvent.click(screen.getByRole('button', { name: 'Subir a referência em 1 Hz' }));
   assert.ok(screen.getByText('441 Hz'));
+});
+
+test('dicionário de acordes: escolher, digitar cifra e ver posições', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/utilitarios/acordes');
+  assert.ok(await screen.findByRole('heading', { name: 'C' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Lá (A)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'm7' }));
+  assert.ok(screen.getByRole('heading', { name: 'Am7' }));
+  assert.ok(screen.getByText('Lá menor com sétima'));
+  assert.ok(screen.getByRole('img', { name: /^Am7: 6ª corda abafada, 5ª corda solta, 4ª corda casa 2, 3ª corda solta, 2ª corda casa 1, 1ª corda solta/ }));
+  const input = screen.getByLabelText('Digite uma cifra');
+  fireEvent.change(input, { target: { value: 'F#m7(b5)' } });
+  fireEvent.submit(input.closest('form'));
+  assert.ok(screen.getByRole('heading', { name: 'F#m7(♭5)' }));
+  assert.ok(screen.getByText('Fá# meio-diminuto'));
+  fireEvent.change(input, { target: { value: 'H7' } });
+  fireEvent.submit(input.closest('form'));
+  assert.ok(screen.getByRole('alert'));
 });
 
 test('ensaio de um trecho só não mexe na data da música', async () => {

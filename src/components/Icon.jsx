@@ -43,6 +43,16 @@ const P = {
     </>
   ),
 
+  tools: (
+    <>
+      <path className="ic-glow" d="M10.2 3.5h3.6v6.3a1.8 1.8 0 0 1-3.6 0z" />
+      <path d="M8.4 3v6.8a3.6 3.6 0 0 0 7.2 0V3" />
+      <path d="M12 13.4V21" />
+      <path d="M10.2 21h3.6" />
+      <path d="M18.6 6.4a5 5 0 0 1 0 5.2M5.4 6.4a5 5 0 0 0 0 5.2" />
+    </>
+  ),
+
   // Ferramentas e ações
   search: (<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></>),
   settings: (

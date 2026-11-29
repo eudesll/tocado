@@ -15,6 +15,7 @@ import { Dashboard } from './views/Dashboard.jsx';
 import { Repertoire } from './views/Repertoire.jsx';
 import { Setlists } from './views/Setlists.jsx';
 import { Practice } from './views/Practice.jsx';
+import { Tools } from './views/Tools.jsx';
 import { SongDetail } from './views/SongDetail.jsx';
 import { Method } from './views/Method.jsx';
 import { Settings, exportBackup } from './views/Settings.jsx';
@@ -99,6 +100,8 @@ function Shell() {
       { group: 'Ir para', icon: 'library', label: 'Repertório', hint: 'músicas e cantores', run: go('songs') },
       { group: 'Ir para', icon: 'setlists', label: 'Setlists', hint: 'ordem do show', run: go('setlists') },
       { group: 'Ir para', icon: 'practice', label: 'Ensaios', hint: 'prática espaçada', run: go('practice') },
+      { group: 'Ir para', icon: 'tools', label: 'Afinador', hint: 'utilitários', run: go('tools', 'afinador') },
+      { group: 'Ir para', icon: 'tools', label: 'Dicionário de acordes', hint: 'utilitários', run: go('tools', 'acordes') },
       { group: 'Ir para', icon: 'settings', label: 'Ajustes', hint: 'backup e dados', run: go('data') },
       { group: 'Ações', icon: 'plus', label: 'Nova música', hint: 'cadastrar', run: () => openSongForm(null) },
       { group: 'Ações', icon: 'mic', label: 'Novo cantor', hint: 'cadastrar', run: () => openSingerForm(null) },
@@ -137,6 +140,7 @@ function Shell() {
     case 'setlists': content = <Setlists activeId={route.param} ui={ui} setUi={setUi} openSetlistForm={openSetlistForm} />; break;
     case 'practice': content = <Practice songId={route.param} sectionId={route.sub} search={ui.practiceSearch} setSearch={(v) => setUi((u) => ({ ...u, practiceSearch: v }))} onAddSong={() => openSongForm(null)} />; break;
     case 'song': content = <SongDetail songId={route.param} openSongForm={openSongForm} openVideos={openVideos} />; break;
+    case 'tools': content = <Tools tab={route.param} />; break;
     case 'method': content = <Method />; break;
     case 'data': content = <Settings />; break;
     default: content = <Dashboard onAddSong={() => openSongForm(null)} />;
