@@ -635,7 +635,8 @@
     if (pageText) pageText.hidden = (currentView === 'song');
     // Em Hoje o holofote é o título; o cabeçalho da página fica só para leitores de tela.
     var pageHead = $('.page-head');
-    if (pageHead) pageHead.classList.toggle('is-spot', currentView === 'dashboard');
+    if (pageHead) pageHead.classList.toggle('is-spot', currentView === 'dashboard' || currentView === 'song' ||
+      (currentView === 'practice' && practice.step !== 'setup'));
     switch (currentView) {
       case 'dashboard': renderDashboard(container, actions); break;
       case 'singers': renderSingers(container, actions); break;
@@ -1297,6 +1298,75 @@
       state.singers.length + (state.singers.length === 1 ? ' cantor' : ' cantores') + '</span></div>';
   }
 
+  /* --------------------------- Discoteca: peças comuns --------------------------- */
+  function singerPhotoSrc(singer) {
+    return singer ? safeUrl(singer.photo || singer.photoUrl, true) : null;
+  }
+
+  // Cor de capa estável por cantor (ou pela música, se não houver cantor).
+  function discHue(song) {
+    var singer = song && getSinger(song.singerId);
+    return songHue(singer ? singer.name : (song && song.title));
+  }
+
+  /** Capa quadrada no estilo disco: cor do cantor com a foto por cima, quando houver. */
+  function discArt(song, cls) {
+    var photo = singerPhotoSrc(getSinger(song.singerId));
+    return '<span class="disc-art' + (cls ? ' ' + cls : '') + '" style="--h:' + discHue(song) + '" aria-hidden="true">' +
+      (photo ? '<img src="' + escapeHtml(photo) + '" alt="" loading="lazy">'
+        : '<span class="disc-initial">' + escapeHtml(String(song.title || '?').charAt(0).toUpperCase()) + '</span>') +
+      '</span>';
+  }
+
+  /** Capa de música para as grades: abre a ficha (ou o ensaio) e traz ações próprias. */
+  function discTile(s, opts) {
+    opts = opts || {};
+    var card = ensureCard(s);
+    var due = SRS.isDue(card);
+    var photo = singerPhotoSrc(getSinger(s.singerId));
+    var facts = [s.key, s.duration ? formatDuration(s.duration) : ''].filter(Boolean).map(escapeHtml).join(' · ');
+    var primary = opts.practice ? 'practice-song' : 'open-song';
+    var label = (opts.practice ? 'Ensaiar ' : 'Abrir ficha de ') + s.title;
+    var acts = opts.practice
+      ? iconAction('open-song', 'music', 'Ver ficha', s.id)
+      : (due ? iconAction('practice-song', 'practice', 'Revisar', s.id) : '') +
+        iconAction('ver-videos', 'video', 'Vídeos', s.id) +
+        iconAction('edit-song', 'edit', 'Editar', s.id) +
+        iconAction('delete-song', 'trash', 'Excluir', s.id, 'danger');
+    return '<article class="disc-tile" style="--h:' + discHue(s) + '">' +
+      (photo ? '<img class="disc-tile-photo" src="' + escapeHtml(photo) + '" alt="" loading="lazy">' : '') +
+      '<button type="button" class="disc-tile-open" data-action="' + primary + '" data-id="' + escapeHtml(s.id) + '" ' +
+      'aria-label="' + escapeHtml(label) + '"></button>' +
+      '<div class="disc-tile-top">' + (facts ? '<span class="disc-tile-key">' + facts + '</span>' : '<span></span>') +
+      (due ? '<span class="disc-due"><i aria-hidden="true"></i>revisar</span>' : '') + '</div>' +
+      '<div class="disc-tile-body"><h3>' + escapeHtml(s.title) + '</h3>' +
+      '<p>' + escapeHtml(singerName(s.singerId) || 'Sem cantor') + '</p>' +
+      '<div class="disc-tile-foot">' + masteryRing(SRS.mastery(card)) +
+      '<div class="disc-tile-acts">' + acts + '</div></div></div></article>';
+  }
+
+  /** Fileira de cantores: tocar no retrato filtra o repertório. */
+  function artistRail(activeId) {
+    var counts = {};
+    state.songs.forEach(function (s) { if (s.singerId) counts[s.singerId] = (counts[s.singerId] || 0) + 1; });
+    var singers = state.singers.filter(function (sg) { return counts[sg.id]; }).sort(function (a, b) {
+      return (counts[b.id] - counts[a.id]) || String(a.name).localeCompare(String(b.name), 'pt-BR');
+    });
+    if (!singers.length) return '';
+    return '<div class="disc-artists" role="group" aria-label="Filtrar por cantor">' +
+      '<button type="button" class="disc-artist" data-action="rail-singer" data-id="" aria-pressed="' + !activeId + '">' +
+      '<span class="disc-artist-face disc-artist-all" aria-hidden="true">' + icon('library') + '</span>Todos</button>' +
+      singers.map(function (sg) {
+        var photo = singerPhotoSrc(sg);
+        return '<button type="button" class="disc-artist" data-action="rail-singer" data-id="' + escapeHtml(sg.id) + '" ' +
+          'aria-pressed="' + (activeId === sg.id) + '" title="' + escapeHtml(sg.name) + ' · ' + counts[sg.id] +
+          (counts[sg.id] === 1 ? ' música' : ' músicas') + '">' +
+          '<span class="disc-artist-face" style="--h:' + songHue(sg.name) + '" aria-hidden="true">' +
+          (photo ? '<img src="' + escapeHtml(photo) + '" alt="" loading="lazy">' : escapeHtml(String(sg.name).charAt(0).toUpperCase())) +
+          '</span><span class="disc-artist-name">' + escapeHtml(String(sg.name).split(' ')[0]) + '</span></button>';
+      }).join('') + '</div>';
+  }
+
   function renderSongs(container, actions) {
     if (repertoireTab === 'singers') {
       actions.innerHTML = '<button class="btn btn-primary" data-action="add-singer">' + icon('plus') + ' Cantor</button>';
@@ -1305,40 +1375,45 @@
     }
 
     actions.innerHTML =
-      '<button class="btn" data-action="add-singer">' + icon('users') + ' Cantor</button>' +
+      '<button class="btn btn-line" data-action="add-singer">' + icon('users') + ' Cantor</button>' +
       '<button class="btn btn-primary" data-action="add-song">' + icon('plus') + ' Música</button>';
 
     var genres = {};
     state.songs.forEach(function (s) { if (s.genre) genres[s.genre] = 1; });
     var genreKeys = Object.keys(genres).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    var dueCount = state.songs.filter(function (s) { return SRS.isDue(ensureCard(s)); }).length;
+    var onAll = !songFilters.dueOnly && !songFilters.genre;
 
-    var filterBar = '<div class="filters">' +
-      '<input id="searchInput" type="search" enterkeyhint="search" class="search" aria-label="Buscar música" placeholder="Buscar música..." value="' + escapeHtml(searchTerm) + '">' +
-      '<select id="filterSinger" class="search" aria-label="Filtrar por cantor"><option value="">Todos os cantores</option>' +
-      state.singers.map(function (sg) {
-        return '<option value="' + escapeHtml(sg.id) + '"' + (songFilters.singer === sg.id ? ' selected' : '') + '>' +
-          escapeHtml(sg.name) + '</option>';
-      }).join('') + '</select>' +
-      '<select id="filterGenre" class="search" aria-label="Filtrar por gênero"><option value="">Todos os gêneros</option>' +
+    var sortOptions = [
+      ['title', 'asc', 'Título (A–Z)'],
+      ['title', 'desc', 'Título (Z–A)'],
+      ['singer', 'asc', 'Cantor (A–Z)'],
+      ['genre', 'asc', 'Gênero (A–Z)'],
+      ['key', 'asc', 'Tom (A–Z)'],
+      ['duration', 'asc', 'Duração (menor)'],
+      ['review', 'asc', 'Revisão mais próxima'],
+      ['created', 'desc', 'Adicionadas recentemente']
+    ];
+
+    var filterBar =
+      '<label class="disc-search">' + icon('search') +
+      '<input id="searchInput" type="search" enterkeyhint="search" aria-label="Buscar música" ' +
+      'placeholder="Buscar por música, cantor, tom ou trecho da letra" autocomplete="off" value="' + escapeHtml(searchTerm) + '"></label>' +
+      artistRail(songFilters.singer) +
+      '<div class="disc-chips">' +
+      '<button type="button" class="disc-chip" data-action="song-filter" data-filter="all" aria-pressed="' + onAll + '">' +
+      'Todas <span class="n">' + state.songs.length + '</span></button>' +
+      '<button type="button" class="disc-chip" data-action="song-filter" data-filter="due" aria-pressed="' + !!songFilters.dueOnly + '">' +
+      '<i class="disc-dot" aria-hidden="true"></i>Para revisar <span class="n">' + dueCount + '</span></button>' +
       genreKeys.map(function (g) {
-        return '<option value="' + escapeHtml(g) + '"' + (songFilters.genre === g ? ' selected' : '') + '>' + escapeHtml(g) + '</option>';
-      }).join('') + '</select>' +
-      '<label class="check-filter"><input type="checkbox" id="filterDue"' + (songFilters.dueOnly ? ' checked' : '') +
-      '> Só revisões pendentes</label>' +
-      '<select id="sortSelect" class="search sort-select" aria-label="Ordenar músicas">' +
-      [
-        ['title', 'asc', 'Título (A–Z)'],
-        ['title', 'desc', 'Título (Z–A)'],
-        ['singer', 'asc', 'Cantor (A–Z)'],
-        ['genre', 'asc', 'Gênero (A–Z)'],
-        ['key', 'asc', 'Tom (A–Z)'],
-        ['duration', 'asc', 'Duração (menor)'],
-        ['review', 'asc', 'Revisão mais próxima'],
-        ['created', 'desc', 'Adicionadas recentemente']
-      ].map(function (opt) {
+        return '<button type="button" class="disc-chip" data-action="song-filter" data-filter="genre" data-genre="' + escapeHtml(g) + '" ' +
+          'aria-pressed="' + (songFilters.genre === g) + '">' + escapeHtml(g) + '</button>';
+      }).join('') +
+      '<label class="disc-sort"><span class="sr-only">Ordenar músicas</span>' +
+      '<select id="sortSelect" aria-label="Ordenar músicas">' + sortOptions.map(function (opt) {
         var selected = songFilters.sort === opt[0] && songFilters.dir === opt[1] ? ' selected' : '';
         return '<option value="' + opt[0] + ':' + opt[1] + '"' + selected + '>' + opt[2] + '</option>';
-      }).join('') + '</select>' +
+      }).join('') + '</select></label>' +
       '</div>';
 
     var list = state.songs.filter(function (s) {
@@ -1362,47 +1437,22 @@
     });
 
     var hasFilters = !!(searchTerm || songFilters.singer || songFilters.genre || songFilters.dueOnly);
-    var counter = '<div class="list-count">' + (hasFilters
-      ? 'Exibindo <strong>' + list.length + '</strong> de <strong>' + state.songs.length + '</strong> músicas'
-      : '<strong>' + state.songs.length + '</strong> ' + (state.songs.length === 1 ? 'música' : 'músicas')) +
-      '</div>';
+    var counter = hasFilters
+      ? '<p class="disc-count">Exibindo <strong>' + list.length + '</strong> de <strong>' + state.songs.length + '</strong> ' +
+        (state.songs.length === 1 ? 'música' : 'músicas') +
+        ' · <button type="button" class="disc-clear" data-action="song-filter" data-filter="clear">limpar filtros</button></p>'
+      : '';
 
     if (!list.length) {
       container.innerHTML = repertoireTabs() + filterBar + counter +
-        '<div class="empty"><span class="empty-mark">' + icon('music') + '</span>' +
+        '<div class="disc-empty"><span class="empty-mark">' + icon('music') + '</span>' +
         (state.songs.length ? 'Nenhuma música corresponde aos filtros.' : 'Seu repertório está vazio. Adicione sua primeira música.') +
         '</div>';
       return;
     }
 
-    var html = repertoireTabs() + filterBar + counter + '<div class="song-list">';
-
-    list.forEach(function (s) {
-      var card = ensureCard(s);
-      var due = SRS.isDue(card);
-      var meta = [singerName(s.singerId), s.genre,
-        s.key ? 'Tom ' + s.key : '',
-        s.duration ? formatDuration(s.duration) : ''].filter(Boolean).map(escapeHtml).join(' · ');
-
-      html += '<article class="song-card">' +
-        '<button type="button" class="song-card-main" data-action="open-song" data-id="' + escapeHtml(s.id) + '" ' +
-        'aria-label="Abrir ficha de ' + escapeHtml(s.title) + '">' +
-        '<span class="song-card-avatar">' + avatarHtml(getSinger(s.singerId), 40) + '</span>' +
-        '<span class="song-card-text"><strong>' + escapeHtml(s.title) + '</strong>' +
-        '<span class="song-card-meta">' + meta + '</span></span>' +
-        '</button>' +
-        '<div class="song-card-side">' +
-        '<span class="song-card-status' + (due ? ' pending' : '') + '">' +
-        icon(due ? 'clock' : 'check') + (due ? 'Pendente' : 'Em dia') + '</span>' +
-        '<div class="song-card-actions">' +
-        (due ? iconAction('practice-song', 'practice', 'Revisar', s.id) : '') +
-        iconAction('ver-videos', 'video', 'Vídeos', s.id) +
-        iconAction('edit-song', 'edit', 'Editar', s.id) +
-        iconAction('delete-song', 'trash', 'Excluir', s.id, 'danger') +
-        '</div></div></article>';
-    });
-    html += '</div>';
-    container.innerHTML = html;
+    container.innerHTML = repertoireTabs() + filterBar + counter +
+      '<div class="disc-grid">' + list.map(function (s) { return discTile(s); }).join('') + '</div>';
   }
 
   /* =========================== SETLISTS / PALCO =========================== */
@@ -1507,136 +1557,110 @@
     draw();
   }
 
+  function setlistMinutes(songs) {
+    return Math.round(songs.reduce(function (sum, s) { return sum + (Number(s.duration) || 0); }, 0));
+  }
+
   function renderSetlists(container, actions) {
     ensureActiveSetlist();
 
     actions.innerHTML =
-      '<button class="btn" data-action="goto-songs">' + icon('library') + ' Repertório</button>' +
+      '<button class="btn btn-line" data-action="goto-songs">' + icon('library') + ' Repertório</button>' +
       '<button class="btn btn-primary" data-action="new-setlist">' + icon('plus') + ' Novo setlist</button>';
 
     if (!state.songs.length) {
-      container.innerHTML = '<div class="empty"><span class="empty-mark">' + icon('lines') + '</span>' +
+      container.innerHTML = '<div class="disc-empty"><span class="empty-mark">' + icon('lines') + '</span>' +
         'Cadastre músicas no repertório para montar um setlist.</div>';
       return;
     }
 
-    var html = '<div class="setlist-layout">';
+    /* ------------------ Ingressos: um por setlist ------------------ */
+    var html = '<div class="disc-tickets" role="list">';
+    state.setlists.forEach(function (sl) {
+      var songs = setlistSongs(sl);
+      var min = setlistMinutes(songs);
+      html += '<button type="button" role="listitem" class="disc-ticket" data-action="select-setlist" data-id="' + escapeHtml(sl.id) + '" ' +
+        'aria-pressed="' + (sl.id === activeSetlistId) + '">' +
+        '<span><small>Criado em ' + escapeHtml(formatDay(SRS.dayIndex(new Date(sl.createdAt || Date.now())))) + '</small>' +
+        '<strong>' + escapeHtml(sl.name) + '</strong></span>' +
+        '<span class="disc-ticket-foot"><span>' + songs.length + (songs.length === 1 ? ' música' : ' músicas') + '</span>' +
+        '<span>' + (min ? min + ' min' : '—') + '</span></span></button>';
+    });
+    html += '<button type="button" class="disc-ticket disc-ticket-new" data-action="new-setlist">' +
+      icon('plus') + '<span>Novo setlist</span></button></div>';
 
-    /* ------------------ Lista de setlists ------------------ */
-    html += '<aside class="setlist-side"><div class="section-heading-row">' +
-      '<h2 class="section-title">Setlists (' + state.setlists.length + ')</h2>' +
-      tip('Cada setlist é uma ordem própria de músicas do repertório.') +
-      '</div><div class="setlist-list">';
-    if (!state.setlists.length) {
-      html += '<div class="empty"><span class="empty-mark">' + icon('lines') + '</span>' +
-        'Nenhum setlist ainda. Crie um para começar.</div>';
-    } else {
-      state.setlists.forEach(function (sl) {
-        var count = (sl.songIds || []).filter(function (id) { return !!getSong(id); }).length;
-        html += '<button type="button" class="setlist-card' + (sl.id === activeSetlistId ? ' active' : '') + '" ' +
-          'data-action="select-setlist" data-id="' + escapeHtml(sl.id) + '">' +
-          '<span class="setlist-card-name">' + escapeHtml(sl.name) + '</span>' +
-          '<span class="setlist-card-meta">' + count + (count === 1 ? ' música' : ' músicas') + '</span>' +
-          '</button>';
-      });
-    }
-    html += '</div></aside>';
-
-    /* ------------------ Setlist selecionado ------------------ */
-    html += '<div class="setlist-main">';
     var active = getSetlist(activeSetlistId);
     if (!active) {
-      html += '<div class="panel"><h3>Monte seu primeiro setlist</h3>' +
-        '<p class="muted">Dê um nome e escolha as músicas do repertório na ordem em que deseja tocá-las.</p>' +
-        '<button class="btn btn-primary" data-action="new-setlist">' + icon('plus') + ' Novo setlist</button></div>';
+      html += '<div class="disc-empty"><span class="empty-mark">' + icon('lines') + '</span>' +
+        'Dê um nome ao show e escolha as músicas na ordem em que vai tocar.</div>';
+      container.innerHTML = html;
+      return;
+    }
+
+    /* ------------------ Show aberto ------------------ */
+    var songs = setlistSongs(active);
+    var minutes = setlistMinutes(songs);
+    html += '<section class="disc-show"><div class="disc-show-main">' +
+      '<div class="disc-show-head"><div><h2>' + escapeHtml(active.name) + '</h2>' +
+      '<p class="disc-show-meta">' + songs.length + (songs.length === 1 ? ' música' : ' músicas') +
+      (minutes ? ' · ' + minutes + ' min' : '') + ' · arraste para reordenar' + '</p></div>' +
+      '<div class="disc-show-acts">' +
+      '<button class="btn btn-line btn-sm" data-action="rename-setlist" data-id="' + escapeHtml(active.id) + '">' + icon('edit') + ' Editar</button>' +
+      '<button class="btn btn-ghost btn-sm btn-danger" data-action="delete-setlist" data-id="' + escapeHtml(active.id) + '">' + icon('trash') + ' Excluir</button>' +
+      '</div></div>';
+
+    html += '<div class="setlist-dropzone" data-drop-setlist="' + escapeHtml(active.id) + '">';
+    if (!songs.length) {
+      html += '<div class="disc-empty disc-empty-sm">Show vazio. Toque nas músicas ao lado ou arraste-as para cá.</div>';
     } else {
-      var songs = setlistSongs(active);
-      html += '<div class="panel setlist-head">' +
-        '<div class="section-heading-row"><h3>' + escapeHtml(active.name) + '</h3>' +
-        tip('Arraste ou use as setas para reordenar. A ordem aqui é a ordem do show.') + '</div>' +
-        '<p class="muted">' + songs.length + (songs.length === 1 ? ' música' : ' músicas') +
-        ' · Criado em ' + formatDateTime(active.createdAt) + '</p>' +
-        '<div class="setlist-head-actions">' +
-        '<button class="btn btn-sm" data-action="rename-setlist" data-id="' + escapeHtml(active.id) + '">' +
-        icon('edit') + ' Editar</button>' +
-        '<button class="btn btn-sm btn-danger" data-action="delete-setlist" data-id="' + escapeHtml(active.id) + '">' +
-        icon('trash') + ' Excluir</button>' +
-        '</div></div>';
-
-      html += '<div class="section-heading-row summary-section-heading">' +
-        '<h2 class="section-title">Músicas (' + songs.length + ')</h2>' +
-        tip('O número de ordem e a nota de domínio ajudam a equilibrar o setlist.') + '</div>';
-      html += '<div class="setlist-dropzone" data-drop-setlist="' + escapeHtml(active.id) + '">';
-      if (!songs.length) {
-        html += '<div class="empty"><span class="empty-mark">' + icon('music') + '</span>' +
-          'Setlist vazio. Arraste músicas da lista abaixo para cá.</div>';
-      } else {
-        html += '<ul class="stage-setlist">';
-        songs.forEach(function (s, i) {
-          var card = ensureCard(s);
-          var sections = (s.sections || []).filter(function (u) { return u && u.name; }).slice(0, 6);
-          html += '<li class="stage-item" draggable="true" data-drag-song="' + escapeHtml(s.id) + '" ' +
-            'title="Arraste para reordenar">' +
-            '<span class="stage-num">' + String(i + 1).padStart(2, '0') + '</span>' +
-            '<div class="stage-item-main"><strong>' + escapeHtml(s.title) + '</strong>' +
-            '<div class="stage-item-meta">' + escapeHtml(singerName(s.singerId)) +
-            (s.key ? ' · ' + escapeHtml(s.key) : '') +
-            (sections.length ? ' · ' + sections.map(function (u) {
-              return markLetter((s.sections || []).indexOf(u));
-            }).join(' ') : '') + '</div></div>' +
-            '<span class="stage-item-mastery">' + SRS.mastery(card) + '%</span>' +
-            '<div class="stage-item-actions">' +
-            '<button type="button" class="icon-btn" data-action="setlist-move" data-id="' + escapeHtml(active.id) +
-            '" data-song="' + escapeHtml(s.id) + '" data-dir="-1" ' + (i === 0 ? 'disabled ' : '') +
-            'title="Subir" aria-label="Subir ' + escapeHtml(s.title) + '">' + icon('arrow-up') + '</button>' +
-            '<button type="button" class="icon-btn" data-action="setlist-move" data-id="' + escapeHtml(active.id) +
-            '" data-song="' + escapeHtml(s.id) + '" data-dir="1" ' + (i === songs.length - 1 ? 'disabled ' : '') +
-            'title="Descer" aria-label="Descer ' + escapeHtml(s.title) + '">' + icon('arrow-down') + '</button>' +
-            iconAction('setlist-remove', 'close', 'Remover do setlist', s.id, 'danger') +
-            '</div></li>';
-        });
-        html += '</ul>';
-      }
-      html += '</div>';
-
-      var query = norm(setlistSearchTerm).trim();
-      var available = state.songs.filter(function (s) {
-        if ((active.songIds || []).indexOf(s.id) !== -1) return false;
-        if (!query) return true;
-        return norm(s.title + ' ' + singerName(s.singerId)).indexOf(query) !== -1;
-      }).sort(function (a, b) {
-        return String(a.title).localeCompare(String(b.title), 'pt-BR', { sensitivity: 'base' });
+      html += '<ol class="disc-setlist">';
+      songs.forEach(function (s, i) {
+        html += '<li class="stage-item disc-row" draggable="true" data-drag-song="' + escapeHtml(s.id) + '" title="Arraste para reordenar">' +
+          '<span class="disc-row-num">' + pad2(i + 1) + '</span>' + discArt(s, 'disc-art-sm') +
+          '<button type="button" class="disc-row-main" data-action="open-song" data-id="' + escapeHtml(s.id) + '">' +
+          '<strong>' + escapeHtml(s.title) + '</strong>' +
+          '<span>' + escapeHtml(singerName(s.singerId)) + (s.key ? ' · ' + escapeHtml(s.key) : '') + '</span></button>' +
+          '<span class="disc-row-dur">' + (formatDuration(s.duration) || '') + '</span>' +
+          '<div class="stage-item-actions">' +
+          '<button type="button" class="icon-btn" data-action="setlist-move" data-id="' + escapeHtml(active.id) +
+          '" data-song="' + escapeHtml(s.id) + '" data-dir="-1" ' + (i === 0 ? 'disabled ' : '') +
+          'title="Subir" aria-label="Subir ' + escapeHtml(s.title) + '">' + icon('arrow-up') + '</button>' +
+          '<button type="button" class="icon-btn" data-action="setlist-move" data-id="' + escapeHtml(active.id) +
+          '" data-song="' + escapeHtml(s.id) + '" data-dir="1" ' + (i === songs.length - 1 ? 'disabled ' : '') +
+          'title="Descer" aria-label="Descer ' + escapeHtml(s.title) + '">' + icon('arrow-down') + '</button>' +
+          iconAction('setlist-remove', 'close', 'Tirar do show', s.id, 'danger') +
+          '</div></li>';
       });
-
-      html += '<div class="setlist-available" data-drop-available="' + escapeHtml(active.id) + '">' +
-        '<div class="section-heading-row summary-section-heading">' +
-        '<h2 class="section-title">Adicionar músicas</h2>' +
-        tip('Arraste uma música para o setlist para adicioná-la; arraste de volta para cá para removê-la. ' +
-          'Dentro do setlist, arraste para reordenar.') +
-        '</div>' +
-        '<div class="filters setlist-filters">' +
-        '<input id="setlistSearch" type="search" enterkeyhint="search" class="search" aria-label="Buscar música para adicionar" ' +
-        'placeholder="Buscar música ou cantor..." value="' + escapeHtml(setlistSearchTerm) + '">' +
-        '<span class="list-count">' + available.length + (available.length === 1 ? ' disponível' : ' disponíveis') + '</span>' +
-        '</div>';
-      if (!available.length) {
-        html += '<div class="empty">Todas as músicas já estão neste setlist ou não há correspondências.</div>';
-      } else {
-        html += '<div class="song-picker">';
-        available.forEach(function (s) {
-          html += '<div class="pick-row setlist-pick" draggable="true" data-drag-song="' +
-            escapeHtml(s.id) + '" title="Arraste para adicionar ao setlist">' + avatarHtml(getSinger(s.singerId), 36) +
-            '<div class="pick-info"><strong>' + escapeHtml(s.title) + '</strong>' +
-            '<small>' + escapeHtml(singerName(s.singerId)) +
-            (s.key ? ' · ' + escapeHtml(s.key) : '') + '</small></div>' +
-            '<button class="btn btn-sm" data-action="setlist-add" data-id="' + escapeHtml(s.id) + '">' +
-            icon('plus') + ' Adicionar</button></div>';
-        });
-        html += '</div>';
-      }
-      html += '</div>';
+      html += '</ol>';
     }
     html += '</div></div>';
+
+    /* ------------------ Pôr no show ------------------ */
+    var query = norm(setlistSearchTerm).trim();
+    var available = state.songs.filter(function (s) {
+      if ((active.songIds || []).indexOf(s.id) !== -1) return false;
+      if (!query) return true;
+      return norm(s.title + ' ' + singerName(s.singerId)).indexOf(query) !== -1;
+    }).sort(function (a, b) {
+      return String(a.title).localeCompare(String(b.title), 'pt-BR', { sensitivity: 'base' });
+    });
+
+    html += '<aside class="disc-pool setlist-available" data-drop-available="' + escapeHtml(active.id) + '">' +
+      '<h3>Pôr no show</h3>' +
+      '<label class="disc-search disc-search-sm">' + icon('search') +
+      '<input id="setlistSearch" type="search" enterkeyhint="search" aria-label="Buscar música para pôr no show" ' +
+      'placeholder="Buscar música ou cantor" autocomplete="off" value="' + escapeHtml(setlistSearchTerm) + '"></label>';
+    if (!available.length) {
+      html += '<p class="disc-pool-empty">' + (query ? 'Nada com essa busca.' : 'Todo o repertório já está neste show.') + '</p>';
+    } else {
+      html += '<div class="disc-pool-list">' + available.map(function (s) {
+        return '<button type="button" class="disc-pool-pill setlist-pick" draggable="true" data-drag-song="' + escapeHtml(s.id) + '" ' +
+          'data-action="setlist-add" data-id="' + escapeHtml(s.id) + '" title="Tocar para pôr no fim do show, ou arrastar">' +
+          icon('plus') + escapeHtml(s.title) + '</button>';
+      }).join('') + '</div>';
+    }
+    html += '</aside></section>';
+
     container.innerHTML = html;
   }
 
@@ -1676,63 +1700,52 @@
     var card = ensureCard(song);
     var mastery = SRS.mastery(card);
     var sections = (song.sections || []).filter(function (u) { return u && u.name; });
-    var cover = vids.length && vids[0].thumb ? safeUrl(vids[0].thumb) : null;
     var searching = !!(song.keyPending || song.lyricsPending);
     var needsData = !searching && (!song.key || !song.lyrics);
 
-    actions.innerHTML =
-      '<button class="btn" data-action="goto-songs">' + icon('library') + ' Repertório</button>' +
-      '<button class="btn btn-primary" data-action="practice-song" data-id="' + escapeHtml(song.id) + '">' +
-      icon('practice') + ' Revisar</button>';
+    actions.innerHTML = '';
+    var due = SRS.isDue(card);
 
-    var html = '<div class="practice-grid summary-page">';
+    var html = '<button type="button" class="disc-back" data-action="goto-songs">' + icon('arrow-left') + ' Repertório</button>';
+    html += discHero(song, {
+      tag: 'h1',
+      eyebrow: 'Ficha da música' + (song.genre ? ' · <b>' + escapeHtml(song.genre) + '</b>' : ''),
+      chips: (song.key ? '<span class="spot-chip" title="' + escapeHtml(song.keySource || '') + '">' + escapeHtml(songKeyLabel(song)) + '</span>'
+          : (searching ? '<span class="spot-chip">Buscando tom…</span>' : '')) +
+        (song.duration ? '<span class="spot-chip">' + formatDuration(song.duration) + '</span>' : '') +
+        (song.difficulty ? '<span class="spot-chip">Dificuldade ' + Number(song.difficulty) + '/5</span>' : '') +
+        '<span class="spot-chip' + (due && daysUntil(card.due) < 0 ? ' hot' : '') + '">' +
+        (due ? escapeHtml(dueLabel(card)) : 'Revisão em dia') + '</span>',
+      actions: '<button class="btn btn-primary btn-go" data-action="practice-song" data-id="' + escapeHtml(song.id) + '">' +
+        icon('play') + ' ' + (due ? 'Revisar agora' : 'Ensaiar') + '</button>' +
+        '<button class="btn btn-line" data-action="edit-song" data-id="' + escapeHtml(song.id) + '">' + icon('edit') + ' Editar</button>' +
+        '<button class="btn btn-line" data-action="manage-videos">' + icon('video') + ' Vídeos</button>' +
+        (needsData ? '<button class="btn btn-ghost" data-action="enrich-song" data-id="' + escapeHtml(song.id) + '">' +
+          icon('spark') + ' Buscar tom/letra</button>' : '')
+    });
+
+    html += '<div class="practice-grid summary-page disc-summary">';
 
     /* ------------------ Coluna principal ------------------ */
     html += '<div class="practice-main">';
 
-    html += '<div class="panel practice-song-head summary-head">' +
-      '<div class="summary-head-top">' +
-      (cover
-        ? '<img class="summary-cover summary-cover-img" src="' + escapeHtml(cover) + '" alt="" loading="lazy">'
-        : '<span class="summary-cover summary-cover-placeholder" aria-hidden="true">' + icon('music') + '</span>') +
-      '<div class="summary-head-text">' +
-      '<div class="section-heading-row"><h1 class="summary-title">' + escapeHtml(song.title) + '</h1>' +
-      tip('Ficha da música: trechos, letra, vídeos e agendamento das revisões.') + '</div>' +
-      '<p class="muted">' + escapeHtml(singerName(song.singerId)) +
-      (song.genre ? ' · ' + escapeHtml(song.genre) : '') +
-      (song.duration ? ' · ' + formatDuration(song.duration) : '') +
-      ' · Adicionada em ' + formatDateTime(song.createdAt) + '</p>' +
-      '</div></div>' +
-      '<div class="summary-chips">' +
-      (song.key ? '<span class="chip key" title="' + escapeHtml(song.keySource || '') + '">' +
-        escapeHtml(song.key) + '</span>' :
-        (searching ? '<span class="chip pending">Buscando tom...</span>' : '')) +
-      (song.difficulty ? '<span class="chip">' + difficultyStars(song.difficulty) + '</span>' : '') +
-      '<span class="chip">' + vids.length + (vids.length === 1 ? ' vídeo' : ' vídeos') + '</span>' +
-      '<span class="chip' + (SRS.isDue(card) ? ' warning' : '') + '">' +
-      (SRS.isDue(card) ? 'Revisão pendente' : 'Revisão em dia') + '</span>' +
-      '</div>' +
-      '<div class="rate-progress">' +
-      '<div class="rate-progress-top"><span>Domínio estimado</span><strong>' + mastery + '%</strong></div>' +
-      '<div class="readiness' + (mastery >= 70 ? ' good' : '') + '"><span style="width:' +
-      Math.max(4, mastery) + '%"></span></div></div>' +
-      '</div>';
-
     html += '<div class="section-heading-row summary-section-heading">' +
-      '<h2 class="section-title">Trechos (' + sections.length + ')</h2>' +
+      '<h2 class="section-title">Trechos</h2>' +
       tip('As marcações A, B, C acompanham a sugestão de ensaio e a tela de avaliação.') + '</div>';
     if (!sections.length) {
-      html += '<div class="empty"><span class="empty-mark">' + icon('music') + '</span>' +
-        'Nenhum trecho cadastrado. A revisão avaliará a música inteira.</div>';
+      html += '<p class="muted disc-note">Nenhum trecho cadastrado — o ensaio avalia a música inteira. ' +
+        '<button type="button" class="disc-clear" data-action="edit-song" data-id="' + escapeHtml(song.id) + '">Marcar trechos</button></p>';
     } else {
-      html += '<div class="summary-sections">';
+      html += '<div class="disc-parts">';
       sections.forEach(function (u, i) {
         var conf = Number(u.confidence);
         if (!isFinite(conf)) conf = 3;
-        html += '<div class="section-review"><div class="review-heading">' +
-          '<h4><span class="unit-tag">' + markLetter(i) + '</span> ' + escapeHtml(u.name) + '</h4>' +
-          tip('Confiança anterior: ' + conf + '/5. Valores baixos indicam trechos para foco no ensaio.') +
-          '</div><div class="ready-bar">' + readinessBar(conf * 20) + '</div></div>';
+        html += '<div class="disc-part' + (conf <= 2 ? ' weak' : '') + '" title="Confiança ' + conf + '/5">' +
+          '<span class="disc-unit-mark">' + markLetter(i) + '</span>' +
+          '<span class="disc-part-name">' + escapeHtml(u.name) + '</span>' +
+          '<span class="disc-part-conf" aria-label="Confiança ' + conf + ' de 5">' +
+          [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= conf ? ' class="on"' : '') + '></i>'; }).join('') +
+          '</span></div>';
       });
       html += '</div>';
     }
@@ -1740,13 +1753,13 @@
     html += '<div class="section-heading-row summary-section-heading">' +
       '<h2 class="section-title">Letra</h2>' +
       tip('Cante sem consultar: a recuperação ativa fixa melhor a memória do que apenas reler.') + '</div>';
-    html += '<div class="panel lyrics-panel">' +
+    html += '<div class="disc-lyrics">' +
       (song.lyrics
         ? '<pre class="lyrics-text">' + escapeHtml(song.lyrics) + '</pre>' +
           (song.lyricsSource ? '<p class="small muted">Fonte: ' + escapeHtml(song.lyricsSource) + '</p>' : '')
-        : '<div class="empty">' + (song.lyricsPending
-            ? 'Buscando a letra na internet...'
-            : 'Letra não disponível. Use Editar para colar a letra ou buscar novamente.') + '</div>') +
+        : '<p class="muted disc-note">' + (song.lyricsPending
+            ? 'Buscando a letra na internet…'
+            : 'Letra não disponível. Use Editar para colar a letra ou buscar novamente.') + '</p>') +
       '</div>';
 
     html += '<div class="section-heading-row summary-section-heading">' +
@@ -1798,17 +1811,6 @@
       circleOfFifthsSvg(song.key) +
       '<p class="small muted">' + escapeHtml(keyCaption(song.key)) + '</p></div>';
 
-    html += '<div class="panel"><h3>Ações rápidas</h3>' +
-      '<div class="quick-actions">' +
-      '<button class="btn btn-primary btn-sm" data-action="practice-song" data-id="' + escapeHtml(song.id) + '">' +
-      icon('practice') + ' Revisar</button>' +
-      '<button class="btn btn-sm" data-action="manage-videos">' + icon('video') + ' Vídeos</button>' +
-      (needsData ? '<button class="btn btn-sm" data-action="enrich-song" data-id="' + escapeHtml(song.id) + '">' +
-        icon('spark') + ' Buscar tom/letra</button>' : '') +
-      '<button class="btn btn-sm" data-action="edit-song" data-id="' + escapeHtml(song.id) + '">' +
-      icon('edit') + ' Editar</button>' +
-      '</div></div>';
-
     html += '<div class="panel"><h3>Agendamento</h3>' +
       '<p class="small muted">Próxima revisão: <strong>' + escapeHtml(dueLabel(card)) + '</strong></p>' +
       '<p class="small muted">Intervalo atual: <strong>' + SRS.formatInterval(card.interval) + '</strong> · ' +
@@ -1820,19 +1822,6 @@
 
     container.innerHTML = html;
 
-    // Capa do YouTube pode falhar offline: substitui por um marcador musical.
-    var coverImg = container.querySelector('.summary-cover-img');
-    if (coverImg) {
-      var replaceCover = function () {
-        var placeholder = document.createElement('span');
-        placeholder.className = 'summary-cover summary-cover-placeholder';
-        placeholder.setAttribute('aria-hidden', 'true');
-        placeholder.innerHTML = icon('music');
-        if (coverImg.parentNode) coverImg.replaceWith(placeholder);
-      };
-      coverImg.addEventListener('error', replaceCover);
-      if (coverImg.complete && coverImg.naturalWidth === 0) replaceCover();
-    }
   }
 
   function hasVideosSafe(vids, id) {
@@ -2448,10 +2437,28 @@
     renderSetupStep(container, actions);
   }
 
+  /** Cabeçalho de capa (ficha, ensaio): disco grande à esquerda, título em cartaz à direita. */
+  function discHero(song, opts) {
+    opts = opts || {};
+    var card = ensureCard(song);
+    var mastery = SRS.mastery(card);
+    return '<section class="disc-hero" style="--h:' + discHue(song) + '">' +
+      '<div class="disc-hero-art">' + discArt(song, 'disc-art-xl') + '</div>' +
+      '<div class="disc-hero-text">' +
+      (opts.eyebrow ? '<p class="disc-eyebrow">' + opts.eyebrow + '</p>' : '') +
+      '<' + (opts.tag || 'h2') + ' class="disc-hero-title' + spotTitleSize(song.title) + '"' +
+      (opts.tag === 'h1' ? ' tabindex="-1"' : '') + '>' + escapeHtml(song.title) + '</' + (opts.tag || 'h2') + '>' +
+      '<p class="disc-hero-who">' + escapeHtml(singerName(song.singerId) || 'Sem cantor') + '</p>' +
+      (opts.chips ? '<div class="spot-chips disc-hero-chips">' + opts.chips + '</div>' : '') +
+      '<div class="disc-hero-foot">' +
+      '<span class="disc-hero-ring">' + masteryRing(mastery) + '<span><strong>' + mastery + '%</strong>de domínio</span></span>' +
+      (opts.actions ? '<div class="disc-hero-acts">' + opts.actions + '</div>' : '') +
+      '</div></div></section>';
+  }
+
   function renderSetupStep(container, actions) {
     actions.innerHTML =
-      '<button class="btn" data-action="goto-songs">' + icon('library') + ' Repertório</button>' +
-      '<button class="btn" data-action="open-method">' + icon('info') + ' Como funciona</button>';
+      '<button class="btn btn-line" data-action="open-method">' + icon('info') + ' Como funciona</button>';
 
     var due = dueSongs();
     var today = new Date().toDateString();
@@ -2459,132 +2466,73 @@
       return new Date(session.date).toDateString() === today;
     }).length;
     var streak = computeStreak();
+    var html = '';
 
-    var html = '<div class="practice-page">';
-    html += '<section class="practice-summary">' +
-      '<div class="practice-summary-top">' +
-      '<div><p class="page-eyebrow">Sessão de ensaio</p>' +
-      '<h2>' + (due.length ? 'Escolha por onde começar' : 'Nada pendente — pratique à vontade') + '</h2>' +
-      '<p class="muted">' + (due.length
-        ? 'Comece pelas revisões pendentes ou escolha qualquer música do repertório.'
-        : 'Você pode ensaiar qualquer música do repertório para reforçar a memória.') + '</p></div>' +
-      (due.length ? '<button class="btn btn-primary" data-action="practice-song" data-id="' + escapeHtml(due[0].id) + '">' +
-        icon('play') + ' Praticar próxima</button>' : '') +
-      '</div>' +
-      '<div class="practice-summary-stats">' +
-      statCard('Pendentes', due.length, due.length ? 'warning' : '') +
-      statCard('Ensaiadas hoje', practicedToday, practicedToday ? 'success' : '') +
-      statCard('Domínio médio', avgMastery() + '%', 'primary') +
-      statCard('Sequência', streak + (streak === 1 ? ' dia' : ' dias')) +
-      '</div></section>';
-
-    html += '<div class="practice-columns">';
-    html += '<div class="practice-col-main">';
-
-    /* ------------------ Revisões pendentes ------------------ */
-    html += '<section class="panel practice-section"><div class="section-heading-row">' +
-      '<h2 class="section-title">Revisões pendentes (' + due.length + ')</h2>' +
-      tip('Uma revisão fica pendente quando o intervalo do cartão SM-2 vence. ' +
-        'Quanto antes você avaliar, mais confiável fica o agendamento.') +
-      '</div>';
-    if (!due.length) {
-      html += '<div class="empty"><span class="empty-mark">' + icon('check') + '</span>' +
-        'Nenhuma revisão pendente. Use a busca ao lado para praticar qualquer música.</div>';
-    } else {
-      html += '<div class="song-picker">';
-      due.forEach(function (s) {
-        var card = ensureCard(s);
-        var units = (s.sections || []).filter(function (u) { return u && u.name; }).length;
-        html += '<div class="pick-row">' + avatarHtml(getSinger(s.singerId), 40) +
-          '<div class="pick-info"><strong>' + escapeHtml(s.title) + '</strong>' +
-          '<small>' + escapeHtml(singerName(s.singerId)) + ' · ' + escapeHtml(dueLabel(card)) +
-          (s.key ? ' · Tom ' + escapeHtml(s.key) : '') +
-          (units ? ' · ' + units + (units === 1 ? ' trecho' : ' trechos') : '') + '</small></div>' +
-          '<button class="btn btn-primary btn-sm" data-action="practice-song" data-id="' + escapeHtml(s.id) + '">' +
-          icon('play') + ' Praticar</button></div>';
-      });
-      html += '</div>';
+    /* ------------------ Próximo ensaio em destaque ------------------ */
+    var next = due[0] || null;
+    if (!next && state.songs.length) {
+      next = state.songs.slice().sort(function (a, b) {
+        return SRS.mastery(ensureCard(a)) - SRS.mastery(ensureCard(b));
+      })[0];
     }
-    html += '</section>';
-
-    /* ------------------ Atividade recente ------------------ */
-    html += '<section class="panel practice-section"><div class="section-heading-row">' +
-      '<h2 class="section-title">Atividade recente</h2>' +
-      tip('Cada quadrado é um dia com ensaio registrado. A sequência aparece no resumo acima.') +
-      '</div>' + activityCalendar(allActivityEvents(), 26) + '</section>';
-
-    html += '</div>';
-
-    /* ------------------ Coluna lateral ------------------ */
-    html += '<aside class="practice-col-side">';
-
-    var next = due[0] || (state.songs.length ? state.songs[0] : null);
-    html += '<section class="panel practice-next">';
     if (next) {
       var nextCard = ensureCard(next);
-      html += '<div class="section-heading-row"><h3>' +
-        (due.length ? 'Próximo ensaio' : 'Sugestão de ensaio') + '</h3>' +
-        tip('Esta é a música mais antiga entre as revisões pendentes.') + '</div>' +
-        '<p class="next-title">' + escapeHtml(next.title) + '</p>' +
-        '<p class="small muted">' + escapeHtml(singerName(next.singerId)) +
-        (next.key ? ' · ' + escapeHtml(next.key) : '') + '</p>' +
-        '<div class="rate-progress"><div class="rate-progress-top"><span>Domínio</span><strong>' +
-        SRS.mastery(nextCard) + '%</strong></div>' +
-        '<div class="readiness"><span style="width:' + Math.max(4, SRS.mastery(nextCard)) + '%"></span></div></div>' +
-        '<div class="quick-actions">' +
-        '<button class="btn btn-primary btn-sm" data-action="practice-song" data-id="' + escapeHtml(next.id) + '">' +
-        icon('play') + ' Começar ensaio</button>' +
-        '<button class="btn btn-sm" data-action="open-song" data-id="' + escapeHtml(next.id) + '">' +
-        icon('music') + ' Ver ficha</button>' +
-        '</div>';
+      var units = (next.sections || []).filter(function (u) { return u && u.name; }).length;
+      html += discHero(next, {
+        eyebrow: due.length ? 'Próximo ensaio · <b>' + due.length + (due.length === 1 ? ' pendente' : ' pendentes') + '</b>'
+          : 'Nada pendente · <b>sugestão para reforçar</b>',
+        chips: (next.key ? '<span class="spot-chip">' + escapeHtml(songKeyLabel(next)) + '</span>' : '') +
+          '<span class="spot-chip' + (daysUntil(nextCard.due) < 0 ? ' hot' : '') + '">' + escapeHtml(dueLabel(nextCard)) + '</span>' +
+          (units ? '<span class="spot-chip">' + units + (units === 1 ? ' trecho' : ' trechos') + '</span>' : ''),
+        actions: '<button class="btn btn-primary btn-go" data-action="practice-song" data-id="' + escapeHtml(next.id) + '">' +
+          icon('play') + ' Começar ensaio</button>' +
+          '<button class="btn btn-line" data-action="open-song" data-id="' + escapeHtml(next.id) + '">Ver ficha</button>'
+      });
     } else {
-      html += '<h3>Próximo ensaio</h3><p class="small muted">Cadastre uma música para começar.</p>' +
-        '<button class="btn btn-primary btn-sm" data-action="add-song">' + icon('plus') + ' Nova música</button>';
+      html += '<div class="disc-empty"><span class="empty-mark">' + icon('music') + '</span>' +
+        'Cadastre uma música para começar a ensaiar.<br><button class="btn btn-primary" data-action="add-song" style="margin-top:16px">' +
+        icon('plus') + ' Nova música</button></div>';
     }
-    html += '</section>';
 
+    html += '<section class="spot-stats" aria-label="Resumo dos ensaios">' +
+      '<div><strong' + (due.length ? ' class="hot"' : '') + '>' + due.length + '</strong><span>Pendentes</span></div>' +
+      '<div><strong>' + practicedToday + '</strong><span>Ensaiadas hoje</span></div>' +
+      '<div><strong>' + avgMastery() + '%</strong><span>Domínio médio</span></div>' +
+      '<div><strong>' + streak + '<small>' + (streak === 1 ? 'dia' : 'dias') + '</small></strong><span>Sequência</span></div>' +
+      '</section>';
+
+    /* ------------------ Para revisar ------------------ */
+    if (due.length > 1) {
+      html += '<section class="disc-section"><div class="section-heading-row"><h2 class="section-title">Para revisar</h2>' +
+        tip('Uma revisão fica pendente quando o intervalo do cartão SM-2 vence. Quanto antes você avaliar, mais confiável fica o agendamento.') +
+        '</div><div class="disc-grid">' + due.slice(1).map(function (s) { return discTile(s, { practice: true }); }).join('') + '</div></section>';
+    }
+
+    /* ------------------ Qualquer música ------------------ */
     var query = norm(practiceSearchTerm).trim();
     var others = state.songs.filter(function (s) {
+      if (due.indexOf(s) !== -1) return false;
       if (!query) return true;
       return norm(s.title + ' ' + singerName(s.singerId) + ' ' + (s.genre || '')).indexOf(query) !== -1;
     }).sort(function (a, b) {
       return String(a.title).localeCompare(String(b.title), 'pt-BR', { sensitivity: 'base' });
     });
-
-    html += '<section class="panel practice-side-picker"><div class="section-heading-row">' +
-      '<h3>Praticar outra música</h3>' +
-      tip('Ensaios extras não substituem as revisões: eles apenas atualizam o cartão da música escolhida.') +
-      '</div>' +
-      '<div class="filters practice-filters">' +
-      '<input id="practiceSearch" type="search" enterkeyhint="search" class="search" aria-label="Buscar música para praticar" ' +
-      'placeholder="Buscar música ou cantor..." value="' + escapeHtml(practiceSearchTerm) + '">' +
-      '<span class="list-count">' + others.length + (others.length === 1 ? ' música' : ' músicas') + '</span>' +
-      '</div>';
-
-    if (!state.songs.length) {
-      html += '<div class="empty"><span class="empty-mark">' + icon('music') + '</span>' +
-        'Cadastre uma música primeiro.</div>';
-    } else if (!others.length) {
-      html += '<div class="empty">Nenhuma música corresponde à busca.</div>';
-    } else {
-      html += '<div class="song-picker">';
-      others.forEach(function (s) {
-        var card = ensureCard(s);
-        html += '<div class="pick-row">' + avatarHtml(getSinger(s.singerId), 32) +
-          '<div class="pick-info"><strong>' + escapeHtml(s.title) + '</strong>' +
-          '<small>' + escapeHtml(singerName(s.singerId)) + ' · ' + SRS.mastery(card) + '%</small></div>' +
-          '<button class="btn btn-sm" data-action="practice-song" data-id="' + escapeHtml(s.id) + '">' +
-          icon('play') + ' Praticar</button></div>';
-      });
-      html += '</div>';
+    if (state.songs.length > due.length) {
+      html += '<section class="disc-section"><div class="section-heading-row"><h2 class="section-title">Ensaiar outra</h2>' +
+        tip('Ensaios extras não substituem as revisões: eles apenas atualizam o cartão da música escolhida.') + '</div>' +
+        '<label class="disc-search">' + icon('search') +
+        '<input id="practiceSearch" type="search" enterkeyhint="search" aria-label="Buscar música para ensaiar" ' +
+        'placeholder="Buscar música ou cantor" autocomplete="off" value="' + escapeHtml(practiceSearchTerm) + '"></label>' +
+        (others.length
+          ? '<div class="disc-grid disc-grid-sm">' + others.map(function (s) { return discTile(s, { practice: true }); }).join('') + '</div>'
+          : '<p class="disc-pool-empty">Nenhuma música corresponde à busca.</p>') +
+        '</section>';
     }
-    html += '</section>';
 
-    html += '<section class="panel"><h3>Dica de ensaio</h3>' +
-      '<p class="small">Cante cada trecho sem consultar a letra e avalie com honestidade. ' +
-      'A nota define o intervalo da próxima revisão e destaca os trechos fracos.</p></section>';
-
-    html += '</aside></div></div>';
+    /* ------------------ Atividade ------------------ */
+    var waveDays = window.innerWidth < 640 ? 30 : 60;
+    html += '<section class="wave-section"><div class="wave-head"><span>Últimos ' + waveDays + ' dias</span>' +
+      '<span>atividades por dia</span></div>' + activityWave(allActivityEvents(), waveDays) + '</section>';
 
     container.innerHTML = html;
   }
@@ -2600,50 +2548,46 @@
     var rated = units.filter(function (u) { return practice.ratings[u.id] != null; }).length;
     var labels = ['Esqueci', 'Muito difícil', 'Difícil', 'Razoável', 'Bom', 'Perfeito'];
 
-    actions.innerHTML =
-      '<button class="btn btn-ghost" data-action="practice-cancel">Cancelar</button>';
+    actions.innerHTML = '';
 
-    var html = '<div class="practice-setup practice-grid">';
+    var html = discHero(song, {
+      eyebrow: 'Ensaio · <b>' + rated + ' de ' + units.length + (units.length === 1 ? ' trecho avaliado' : ' trechos avaliados') + '</b>',
+      chips: (song.key ? '<span class="spot-chip">' + escapeHtml(songKeyLabel(song)) + '</span>' : '') +
+        '<span class="spot-chip' + (daysUntil(card.due) < 0 ? ' hot' : '') + '">' + escapeHtml(dueLabel(card)) + '</span>',
+      actions: '<button class="btn btn-line" data-action="practice-cancel">Cancelar ensaio</button>'
+    });
+
+    html += '<div class="disc-rate-progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + units.length + '" aria-valuenow="' + rated + '">' +
+      units.map(function (u) {
+        var q = practice.ratings[u.id];
+        return '<i class="' + (q == null ? '' : q <= 1 ? 'bad' : q === 2 ? 'mid' : 'ok') + '"></i>';
+      }).join('') + '</div>';
+
+    html += '<div class="practice-grid disc-practice">';
     html += '<div class="practice-main">';
-
-    html += '<div class="panel practice-song-head">' +
-      '<div class="section-heading-row"><h3>' + escapeHtml(song.title) + '</h3>' + tip(
-        'Cante cada trecho sem consultar a letra e dê uma nota de 0 (esqueci) a 5 (perfeito). ' +
-        'A nota alimenta diretamente o agendamento SM-2.') + '</div>' +
-      '<p class="muted">' + escapeHtml(singerName(song.singerId)) +
-      (song.key ? ' · <span class="chip key">' + escapeHtml(song.key) + '</span>' : '') +
-      ' · Domínio atual: ' + SRS.mastery(card) + '% · Revisão: ' + dueLabel(card) + '</p>' +
-      '<div class="rate-progress">' +
-      '<div class="rate-progress-top"><span>Trechos avaliados</span><strong>' + rated + ' / ' + units.length + '</strong></div>' +
-      '<div class="readiness' + (rated === units.length ? ' good' : '') + '"><span style="width:' +
-      Math.round(rated / units.length * 100) + '%"></span></div>' +
-      '</div></div>';
-
     html += '<div class="section-heading-row rate-heading">' +
-      '<h2 class="section-title">Avaliação dos trechos</h2>' +
-      tip('Use as teclas 0 a 5 para avaliar o trecho destacado. ' +
-        'O foco avança automaticamente para o próximo trecho ainda não avaliado.') + '</div>';
+      '<h2 class="section-title">Cante sem olhar a letra</h2>' +
+      tip('Dê uma nota de 0 (esqueci) a 5 (perfeito) para cada trecho. Use as teclas 0 a 5 no trecho destacado; ' +
+        'o foco avança sozinho para o próximo ainda não avaliado.') + '</div>';
 
-    html += '<div class="field-row rate-all-row">' +
-      '<button class="btn btn-sm btn-rate-all" data-action="rate-all" data-q="3">' +
-      icon('check') + ' Marcar todos como Razoável (3)</button>' +
-      '<span class="small muted">Atalho: pressione 3 com um trecho em foco.</span></div>';
+    html += '<div class="rate-all-row"><button class="btn btn-line btn-sm btn-rate-all" data-action="rate-all" data-q="3">' +
+      icon('check') + ' Marcar todos como Razoável (3)</button></div>';
 
     units.forEach(function (u, i) {
       var sel = practice.ratings[u.id];
       var conf = Number(u.confidence);
       if (!isFinite(conf)) conf = 3;
-      html += '<div class="section-review' + (practice.activeUnit === u.id ? ' active' : '') + '" ' +
+      html += '<div class="section-review disc-unit' + (practice.activeUnit === u.id ? ' active' : '') + (sel != null ? ' rated' : '') + '" ' +
         'data-unit-wrap="' + escapeHtml(u.id) + '">' +
-        '<div class="review-heading"><h4><span class="unit-tag">' + markLetter(i) + '</span> ' +
-        escapeHtml(u.name) + '</h4>' +
+        '<div class="review-heading"><span class="disc-unit-mark">' + markLetter(i) + '</span>' +
+        '<h4>' + escapeHtml(u.name) + '</h4>' +
         tip('Confiança anterior: ' + conf + '/5. Compare com o que você sente agora.') + '</div>' +
         '<div class="rating-group">';
       for (var q = 0; q <= 5; q++) {
         html += '<button type="button" class="rating-btn' + (sel === q ? ' selected' : '') +
           '" data-action="rate" data-unit="' + escapeHtml(u.id) + '" data-q="' + q + '" ' +
           'aria-pressed="' + (sel === q ? 'true' : 'false') + '" title="' + labels[q] + '">' +
-          q + ' <span>' + labels[q] + '</span></button>';
+          '<b>' + q + '</b><span>' + labels[q] + '</span></button>';
       }
       html += '</div></div>';
     });
@@ -2651,23 +2595,21 @@
     // A letra fica recolhida para não virar consulta durante o teste de recuperação.
     html += '<details class="practice-lyrics"><summary>' + icon('lines') +
       ' Consultar letra' + (song.lyrics ? '' : ' (não cadastrada)') + '</summary>' +
-      '<div class="panel">' +
       (song.lyrics
         ? '<pre class="lyrics-text">' + escapeHtml(song.lyrics) + '</pre>' +
           (song.lyricsSource ? '<p class="small muted">Fonte: ' + escapeHtml(song.lyricsSource) + '</p>' : '')
         : '<p class="small muted">Letra não disponível. Use Editar na ficha da música para colar a letra.</p>') +
-      '</div></details>';
+      '</details>';
 
     html += '<div class="practice-actions">' +
-      '<button class="btn btn-primary" data-action="finish-practice">' + icon('check') + ' Concluir prática</button>' +
+      '<button class="btn btn-primary btn-go" data-action="finish-practice">' + icon('check') + ' Concluir ensaio</button>' +
       '<button class="btn btn-ghost" data-action="practice-cancel">Cancelar</button></div>';
     html += '</div>';
 
     html += '<aside class="practice-side">' +
       '<div class="panel circle-panel">' +
       '<div class="section-heading-row"><h3>Ciclo das quintas</h3>' +
-      tip('A tonalidade relativa divide o mesmo círculo: a borda mostra os tons maiores e o interior, os menores. ' +
-        'Use o diagrama para visualsar o tom desta música e seu relativo.') + '</div>' +
+      tip('A tonalidade relativa divide o mesmo círculo: a borda mostra os tons maiores e o interior, os menores.') + '</div>' +
       circleOfFifthsSvg(song.key) +
       '<p class="small muted">' + escapeHtml(keyCaption(song.key)) + '</p>' +
       '</div>' +
@@ -2683,40 +2625,40 @@
     var r = practice.result;
     var repeatId = practice.songId;
     var repeatSong = repeatId ? getSong(repeatId) : null;
-    actions.innerHTML =
-      (repeatSong ? '<button class="btn" data-action="repeat-song" data-id="' + escapeHtml(repeatId) + '">' +
-        icon('refresh') + ' Repetir esta música</button>' : '') +
-      '<button class="btn btn-primary" data-action="practice-again">' + icon('plus') + ' Praticar outra</button>';
-    var resultIcon = r.avg >= 4 ? 'spark' : r.avg >= 3 ? 'check' : 'practice';
-    var msg = r.avg >= 4 ? 'Excelente! A memória foi consolidada.' : r.avg >= 3 ? 'Bom trabalho! Continue assim.' : 'Tudo bem — revisões mais cedo aceleram a fixação.';
+    actions.innerHTML = '';
+    var msg = r.avg >= 4 ? 'Memória consolidada.' : r.avg >= 3 ? 'Bom ensaio.' : 'Volta mais cedo.';
+    var sub = r.avg >= 4 ? 'Excelente! Essa música está firme.' : r.avg >= 3 ? 'Bom trabalho — continue no ritmo.'
+      : 'Tudo bem: revisões mais cedo aceleram a fixação.';
 
-    var html = '<div class="practice-setup"><div class="panel big-result">' +
-      '<div class="result-mark">' + icon(resultIcon) + '</div><h2>' + msg + '</h2>' +
-      '<p class="muted">Nota média desta sessão: <strong>' + r.avg.toFixed(1) + ' / 5</strong></p>' +
-      '</div>';
+    var html = '<section class="spot disc-result">' +
+      '<p class="spot-eyebrow">' + (repeatSong ? escapeHtml(repeatSong.title) + ' · ' : '') + '<b>nota média ' + r.avg.toFixed(1) + ' / 5</b></p>' +
+      '<div class="spot-title-wrap"><h2 class="spot-title">' + msg + '</h2></div>' +
+      '<p class="spot-who">' + sub + ' ' + escapeHtml(r.recommendation) + '</p>' +
+      '<div class="spot-cta">' +
+      '<button class="btn btn-primary btn-go" data-action="practice-again">' + icon('play') + ' Ensaiar outra</button>' +
+      (repeatSong ? '<button class="btn btn-line" data-action="repeat-song" data-id="' + escapeHtml(repeatId) + '">' +
+        icon('refresh') + ' Repetir esta</button>' : '') +
+      '</div></section>';
 
-    html += '<div class="stats">' +
-      statCard('Próxima revisão', formatDay(r.due), '') +
-      statCard('Intervalo', SRS.formatInterval(r.interval), 'accent') +
-      statCard('Domínio estimado', r.mastery + '%', 'primary') +
-      '</div>';
-
-    html += '<div class="callout accent"><strong>Recomendação:</strong> ' + escapeHtml(r.recommendation) + '</div>';
+    html += '<section class="spot-stats" aria-label="Resultado">' +
+      '<div><strong>' + escapeHtml(new Date(r.due * SRS.MS_PER_DAY).toLocaleDateString('pt-BR', {
+        timeZone: 'UTC', day: 'numeric', month: 'short' }).replace('.', '').replace(' de ', ' ')) +
+      '</strong><span>Próxima revisão</span></div>' +
+      '<div><strong>' + escapeHtml(SRS.formatInterval(r.interval)) + '</strong><span>Intervalo</span></div>' +
+      '<div><strong>' + r.mastery + '%</strong><span>Domínio estimado</span></div>' +
+      '<div><strong>' + r.ease.toFixed(2).replace('.', ',') + '</strong><span>Facilidade</span></div>' +
+      '</section>';
 
     if (r.weak && r.weak.length) {
-      html += '<div class="panel"><h3>Trechos que precisam de atenção</h3><p>' +
-        r.weak.map(function (w) { return escapeHtml(w.name) + ' (' + w.quality + '/5)'; }).join(' · ') +
-        '</p><p class="small muted">Prática deliberada: direcione seu próximo estudo a esses trechos, trabalhando logo além da sua zona de conforto, com feedback constante.</p></div>';
+      html += '<section class="disc-section"><h2 class="section-title">Precisam de atenção</h2>' +
+        '<div class="spot-chips disc-weak">' + r.weak.map(function (w) {
+          return '<span class="spot-chip hot">' + escapeHtml(w.name) + ' · ' + w.quality + '/5</span>';
+        }).join('') + '</div>' +
+        '<p class="muted small">Prática deliberada: no próximo estudo, comece por esses trechos, logo além da sua zona de conforto.</p></section>';
     }
 
-    html += '<div class="panel"><h3>Evolução do agendamento</h3>' +
-      '<p class="muted">Fator de facilidade (ease): <strong>' + r.ease.toFixed(2) + '</strong> · ' +
-      'Revisões bem-sucedidas: <strong>' + r.reps + '</strong> · ' +
-      'Lapses: <strong>' + r.lapses + '</strong></p>' +
-      '<p class="small muted">Intervalo anterior: ' + SRS.formatInterval(r.prevInterval) + ' → novo intervalo: ' + SRS.formatInterval(r.interval) + '</p></div>';
-
-    html += '<div class="practice-actions"><button class="btn btn-ghost" data-action="goto-songs">' +
-      icon('library') + ' Voltar ao repertório</button></div></div>';
+    html += '<p class="muted small disc-result-foot">Intervalo anterior: ' + SRS.formatInterval(r.prevInterval) +
+      ' → novo: ' + SRS.formatInterval(r.interval) + ' · Revisões bem-sucedidas: ' + r.reps + ' · Lapsos: ' + r.lapses + '</p>';
     container.innerHTML = html;
   }
 
@@ -3196,7 +3138,21 @@
         render();
         break;
       case 'manage-videos': openVideosModal(currentSongId); break;
+      case 'rail-singer':
+        songFilters.singer = id || '';
+        renderSongs($('#viewContainer'), $('#topbarActions'));
+        break;
+      case 'song-filter': {
+        var f = btn.dataset.filter;
+        if (f === 'all') { songFilters.dueOnly = false; songFilters.genre = ''; }
+        else if (f === 'due') { songFilters.dueOnly = !songFilters.dueOnly; }
+        else if (f === 'genre') { songFilters.genre = songFilters.genre === btn.dataset.genre ? '' : btn.dataset.genre; }
+        else if (f === 'clear') { songFilters.dueOnly = false; songFilters.genre = ''; songFilters.singer = ''; searchTerm = ''; }
+        renderSongs($('#viewContainer'), $('#topbarActions'));
+        break;
+      }
       case 'filter-singer':
+        repertoireTab = 'songs';
         songFilters.singer = id;
         songFilters.genre = '';
         songFilters.dueOnly = false;
@@ -3347,7 +3303,7 @@
     if (e.target && e.target.id === 'setlistSearch') {
       setlistSearchTerm = e.target.value;
       var posSetlist = e.target.selectionStart;
-      renderStage($('#viewContainer'), $('#topbarActions'));
+      renderSetlists($('#viewContainer'), $('#topbarActions'));
       var setlistField = $('#setlistSearch');
       if (setlistField) { setlistField.focus(); setlistField.setSelectionRange(posSetlist, posSetlist); }
     }
