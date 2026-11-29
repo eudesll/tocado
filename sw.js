@@ -5,7 +5,7 @@
  * ========================================================================= */
 'use strict';
 
-var CACHE_NAME = 'tocado-shell-v18';
+var CACHE_NAME = 'tocado-shell-v19';
 var APP_SHELL = [
   './',
   './index.html',
@@ -20,6 +20,9 @@ var APP_SHELL = [
   './js/song-key.js',
   './js/song-lyrics.js',
   './js/app.js',
+  './fonts/instrument-sans.woff2',
+  './fonts/instrument-serif.woff2',
+  './fonts/instrument-serif-italic.woff2',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

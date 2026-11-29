@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Tocadô: organize seu repertório, monte setlists, ensaie com repetição espaçada e cante com letra grande no palco — tudo local-first.">
-  <meta name="theme-color" content="#efe9db">
+  <meta name="theme-color" content="#0b0a08" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2eadc" media="(prefers-color-scheme: light)">
+  <link rel="preload" href="fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <title>Tocadô — Suas músicas</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
@@ -70,6 +73,7 @@
       </div>
 
       <nav class="nav" id="nav" aria-label="Navegação principal">
+        <span class="nav-highlight" aria-hidden="true"></span>
         <button type="button" class="nav-item active" data-view="dashboard" aria-current="page">
           <svg class="icon nav-icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Hoje</span>
         </button>

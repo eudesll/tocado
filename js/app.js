@@ -562,6 +562,7 @@
         b.removeAttribute('aria-current');
       }
     });
+    moveNavHighlight();
     // Em telas estreitas a navegação rola na horizontal; mantém o item ativo visível.
     if (activeNav && activeNav.scrollIntoView) {
       try { activeNav.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (err) { /* ignore */ }
@@ -587,6 +588,18 @@
     }
   }
 
+  /** Pílula que desliza até o item ativo da navegação (spatial feedback, 250 ms). */
+  function moveNavHighlight() {
+    var nav = $('#nav');
+    var hl = nav && nav.querySelector('.nav-highlight');
+    var active = nav && nav.querySelector('.nav-item[aria-current]');
+    if (!hl) return;
+    if (!active) { hl.style.opacity = '0'; return; }
+    hl.style.opacity = '';
+    hl.style.width = active.offsetWidth + 'px';
+    hl.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+  }
+
   function render() {
     var container = $('#viewContainer');
     var actions = $('#topbarActions');
@@ -594,6 +607,9 @@
     // Na ficha da música o título é próprio, mas as ações do topo continuam visíveis.
     var pageText = $('.page-head-text');
     if (pageText) pageText.hidden = (currentView === 'song');
+    // Em Hoje o holofote é o título; o cabeçalho da página fica só para leitores de tela.
+    var pageHead = $('.page-head');
+    if (pageHead) pageHead.classList.toggle('is-spot', currentView === 'dashboard');
     switch (currentView) {
       case 'dashboard': renderDashboard(container, actions); break;
       case 'singers': renderSingers(container, actions); break;
@@ -608,15 +624,6 @@
   }
 
   /* =========================== RESUMO =========================== */
-  // Quantidade de semanas do calendário conforme o espaço disponível.
-  function dashboardWeeks() {
-    var w = window.innerWidth;
-    if (w < 400) return 16;
-    if (w < 760) return 20;
-    if (w < 1100) return 26;
-    return 52;
-  }
-
   // Trechos mais frágeis do repertório, no máximo um por música.
   function weakestUnits(limit) {
     var units = [];
@@ -660,69 +667,192 @@
       pct + '%"><span style="width:' + pct + '%"></span></div>';
   }
 
+  // Fila de trechos mostrada no holofote da tela Hoje.
+  var dashUnits = [];
+  // A entrada coreografada do holofote roda só na primeira visita da sessão:
+  // Hoje é aberta várias vezes ao dia, e animação frequente cansa.
+  var spotIntroPlayed = false;
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function songKeyLabel(song) {
+    if (!song || !song.key) return '';
+    return song.keyName || keyDisplayName(song.key) || song.key;
+  }
+
+  // Matiz estável por música, para cada cartão da fila ter cor própria.
+  function songHue(text) {
+    var h = 0;
+    String(text || '').split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 360; });
+    return h;
+  }
+
+  function masteryRing(pct) {
+    var r = 15, c = 2 * Math.PI * r;
+    pct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    return '<svg class="queue-ring" viewBox="0 0 36 36" role="img" aria-label="Domínio ' + pct + '%">' +
+      '<circle class="queue-ring-bg" cx="18" cy="18" r="' + r + '"/>' +
+      '<circle class="queue-ring-fg" cx="18" cy="18" r="' + r + '" stroke-dasharray="' + c.toFixed(2) +
+      '" stroke-dashoffset="' + (c * (1 - pct / 100)).toFixed(2) + '" transform="rotate(-90 18 18)"/></svg>';
+  }
+
+  function spotMarkup(u, i, total) {
+    var song = u.song;
+    var late = daysUntil(u.card.due) < 0;
+    var key = songKeyLabel(song);
+    return '<p class="spot-eyebrow">Próxima no ensaio · <b>' + (i + 1) + ' de ' + total + '</b></p>' +
+      '<div class="spot-title-wrap"><span class="spot-ghost" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+      '<h2 class="spot-title">' + escapeHtml(song.title) + '</h2></div>' +
+      '<p class="spot-who">' + escapeHtml(singerName(song.singerId)) + '</p>' +
+      '<div class="spot-chips">' +
+      (key ? '<span class="spot-chip">' + escapeHtml(key) + '</span>' : '') +
+      (u.section ? '<span class="spot-chip">Trecho ' + u.mark + ' · ' + escapeHtml(u.section.name) + '</span>' : '') +
+      '<span class="spot-chip' + (late ? ' hot' : '') + '">' + dueLabel(u.card) + '</span>' +
+      '<span class="spot-chip">' + u.mastery + '% de domínio</span>' +
+      '</div>';
+  }
+
+  /** Troca a música do holofote com um crossfade curto (blur esconde a sobreposição). */
+  function swapSpot(i) {
+    var u = dashUnits[i];
+    var spot = $('#spotStage');
+    if (!u || !spot) return;
+    document.querySelectorAll('.queue-card[data-index]').forEach(function (card) {
+      card.setAttribute('aria-pressed', String(Number(card.dataset.index) === i));
+    });
+    var go = $('#spotGo');
+    if (go) go.dataset.id = u.song.id;
+    if (spot.dataset.index === String(i)) return;
+    spot.dataset.index = String(i);
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    spot.classList.add('is-swapping');
+    clearTimeout(swapSpot._t);
+    swapSpot._t = setTimeout(function () {
+      spot.innerHTML = spotMarkup(u, i, dashUnits.length);
+      spot.classList.remove('is-swapping');
+    }, reduce ? 0 : 150);
+  }
+
+  /** Onda de atividade: uma barra por dia, altura pelo número de atividades. */
+  function activityWave(events, days) {
+    var byDay = {};
+    (events || []).forEach(function (e) {
+      if (e == null || e.day == null) return;
+      (byDay[e.day] = byDay[e.day] || []).push(e.label);
+    });
+    var today = SRS.todayIndex();
+    var max = 1, active = 0;
+    for (var d = today - days + 1; d <= today; d++) {
+      var n = (byDay[d] || []).length;
+      if (n) active++;
+      if (n > max) max = n;
+    }
+    var bars = '';
+    for (d = today - days + 1; d <= today; d++) {
+      var labels = byDay[d] || [];
+      var c = labels.length;
+      var date = new Date(d * SRS.MS_PER_DAY).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'short' });
+      var tipText = date + ' · ' + (c ? c + (c === 1 ? ' atividade' : ' atividades') : 'sem atividade') +
+        (c ? '&#10;' + labels.map(escapeHtml).join('&#10;') : '');
+      bars += '<span class="wave-bar' + (c ? ' on' : '') + (d === today ? ' today' : '') +
+        '" style="--v:' + (c ? (0.3 + 0.7 * c / max).toFixed(2) : '0') + '" title="' + tipText + '"></span>';
+    }
+    return '<div class="wave" role="img" aria-label="Atividade nos últimos ' + days + ' dias: ' +
+      active + (active === 1 ? ' dia ativo' : ' dias ativos') + '">' + bars + '</div>';
+  }
+
+  function nextSetlist() {
+    if (!state.setlists.length) return null;
+    return state.setlists.slice().sort(function (a, b) {
+      return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+    })[0];
+  }
+
   function renderDashboard(container, actions) {
     var due = dueSongs();
     var weak = weakestUnits(3);
     var minutes = Math.max(6, weak.length * 4);
+    dashUnits = weak;
+    actions.innerHTML = '';
 
-    actions.innerHTML = '<button class="btn" data-action="goto-songs">' + icon('library') + ' Repertório</button>' +
-      '<button class="btn btn-primary" data-action="add-song">' + icon('plus') + ' Música</button>';
-
-    var html = '<section class="hero">' +
-      '<svg class="hero-watermark" aria-hidden="true" focusable="false"><use href="#i-clef"></use></svg>' +
-      '<div class="hero-main">' +
-      '<p class="hero-eyebrow">' + (weak.length ? 'Sugestão de hoje' : 'Sem pendências') + '</p>' +
-      '<h2>' + (weak.length ? 'Seu ensaio de hoje' : 'Tudo em dia por aqui') + '</h2>' +
-      '<p class="hero-sub">' + (weak.length
-        ? weak.length + (weak.length === 1 ? ' trecho' : ' trechos') + ' · cerca de ' + minutes +
-          ' min · cante sem consultar a letra'
-        : 'Nenhum trecho frágil ou revisão pendente. Escolha uma música para manter o ritmo.') + '</p>' +
-      '<div class="staff" aria-hidden="true"></div>';
-
+    var html = '<section class="spot' + (spotIntroPlayed ? '' : ' spot-intro') + '" aria-label="Sugestão de hoje">';
     if (weak.length) {
-      html += '<div class="units">' + weak.map(function (u) {
-        return '<div class="unit-row">' +
-          '<span class="unit-mark" aria-hidden="true">' + u.mark + '</span>' +
-          '<div class="unit-body">' +
-          '<div class="unit-title">' +
-          (u.section ? escapeHtml(u.section.name) + ' · ' + escapeHtml(u.song.title) : escapeHtml(u.song.title)) +
-          '</div>' +
-          '<div class="unit-meta">' + escapeHtml(singerName(u.song.singerId)) +
-          (u.section ? ' · confiança ' + u.confidence + '/5' : ' · ' + dueLabel(u.card)) +
-          ' · ' + SRS.mastery(u.card) + '% de domínio</div></div>' +
-          '<div class="unit-bars">' + readinessBar(u.mastery) + '</div>' +
-          '</div>';
-      }).join('') + '</div>' +
-      '<div class="hero-cta">' +
-      '<button class="btn btn-primary" data-action="practice-song" data-id="' + escapeHtml(weak[0].song.id) + '">' +
-      icon('play') + ' Começar ensaio</button>' +
-      '<button class="btn" data-action="goto-practice">Ver todos os ensaios</button>' +
-      '</div>';
+      html += '<div class="spot-stage" id="spotStage" data-index="0">' + spotMarkup(weak[0], 0, weak.length) + '</div>' +
+        '<div class="spot-cta">' +
+        '<button class="btn btn-primary btn-go" id="spotGo" data-action="practice-song" data-id="' + escapeHtml(weak[0].song.id) + '">' +
+        icon('play') + ' Começar ensaio <small>· ~' + minutes + ' min</small></button>' +
+        '<button class="btn btn-line" data-action="goto-practice">Ver todos os ensaios</button></div>';
+    } else if (state.songs.length) {
+      html += '<div class="spot-stage"><p class="spot-eyebrow">Sem pendências</p>' +
+        '<div class="spot-title-wrap"><h2 class="spot-title">Tudo em dia.</h2></div>' +
+        '<p class="spot-who">Nenhum trecho frágil ou revisão pendente. Escolha uma música para manter o ritmo.</p></div>' +
+        '<div class="spot-cta"><button class="btn btn-primary btn-go" data-action="goto-songs">' +
+        icon('library') + ' Abrir repertório</button>' +
+        '<button class="btn btn-line" data-action="goto-stage">Ir para o palco</button></div>';
     } else {
-      html += '<div class="hero-cta"><button class="btn btn-primary" data-action="goto-songs">' +
-        icon('library') + ' Abrir repertório</button></div>';
+      html += '<div class="spot-stage"><p class="spot-eyebrow">Primeiro ensaio</p>' +
+        '<div class="spot-title-wrap"><h2 class="spot-title">Palco vazio.</h2></div>' +
+        '<p class="spot-who">Adicione a primeira música — tom, letra e vídeos chegam sozinhos.</p></div>' +
+        '<div class="spot-cta"><button class="btn btn-primary btn-go" data-action="add-song">' +
+        icon('plus') + ' Adicionar música</button>' +
+        '<button class="btn btn-line" data-action="open-settings">Importar CSV ou backup</button></div>';
     }
-    html += '</div>';
+    html += '</section>';
+    spotIntroPlayed = true;
 
-    html += '<aside class="hero-aside">' +
-      '<div class="hero-stat"><span>Músicas</span><strong>' + state.songs.length + '</strong></div>' +
-      '<div class="hero-stat"><span>Revisões pendentes</span><strong' +
-      (due.length ? ' style="color:var(--accent)"' : '') + '>' + due.length + '</strong></div>' +
-      '<div class="hero-stat"><span>Domínio médio</span><strong>' + avgMastery() + '%</strong></div>' +
-      '<div class="hero-stat"><span>Sequência</span><strong>' + computeStreak() + 'd</strong></div>' +
-      '<button class="btn btn-sm btn-ghost hero-cmd" data-action="open-palette">' +
-      icon('search') + ' Buscar ou comandar <kbd>Ctrl K</kbd></button>' +
-      '</aside></section>';
+    // Fila: cada cartão põe a música no holofote; o último leva ao próximo setlist.
+    var setlist = nextSetlist();
+    if (weak.length || setlist) {
+      html += '<section class="queue-section"><div class="queue-head">' +
+        '<h2 class="section-title">' + (weak.length ? 'Na fila de hoje' : 'No palco') + '</h2>' +
+        '<button class="btn btn-ghost btn-sm" data-action="add-song">' + icon('plus') + ' Música</button></div>' +
+        '<div class="queue">';
+      html += weak.map(function (u, i) {
+        var singer = getSinger(u.song.singerId);
+        var photo = safeUrl(singer && (singer.photo || singer.photoUrl), true);
+        var key = songKeyLabel(u.song);
+        return '<button type="button" class="queue-card" data-action="spot-unit" data-index="' + i + '" aria-pressed="' + (i === 0) +
+          '" style="--h:' + songHue(u.song.title) + '" aria-label="Pôr ' + escapeHtml(u.song.title) + ' no holofote">' +
+          (photo ? '<img class="queue-photo" src="' + escapeHtml(photo) + '" alt="" loading="lazy">' : '') +
+          '<span class="queue-num">' + pad2(i + 1) + '</span>' +
+          '<span class="queue-body"><span class="queue-title">' + escapeHtml(u.song.title) + '</span>' +
+          '<span class="queue-meta">' + escapeHtml(singerName(u.song.singerId)) + (key ? ' · ' + escapeHtml(key) : '') + '</span>' +
+          '<span class="queue-foot"><span>' + (u.section ? 'Trecho ' + u.mark + ' · ' + escapeHtml(u.section.name) : dueLabel(u.card)) + '</span>' +
+          masteryRing(u.mastery) + '</span></span></button>';
+      }).join('');
+      if (setlist) {
+        var setSongs = setlistSongs(setlist);
+        var total = setSongs.reduce(function (a, s) { return a + (Number(s.duration) || 0); }, 0);
+        html += '<button type="button" class="queue-card queue-set" data-action="spot-setlist" data-id="' + escapeHtml(setlist.id) + '">' +
+          '<span class="queue-kicker">Próximo palco</span>' +
+          '<span class="queue-body"><span class="queue-title">' + escapeHtml(setlist.name || 'Setlist') + '</span>' +
+          '<span class="queue-meta">' + setSongs.length + (setSongs.length === 1 ? ' música' : ' músicas') +
+          (total ? ' · ' + Math.round(total) + ' min' : '') + '</span></span></button>';
+      } else {
+        html += '<button type="button" class="queue-card queue-set" data-action="goto-stage">' +
+          '<span class="queue-kicker">Palco</span>' +
+          '<span class="queue-body"><span class="queue-title">Monte um setlist</span>' +
+          '<span class="queue-meta">Ordem do show e letra grande para cantar.</span></span></button>';
+      }
+      html += '</div></section>';
+    }
 
-    html += '<div class="panel"><h3>Atividade</h3>' +
-      activityCalendar(allActivityEvents(), dashboardWeeks()) + '</div>';
+    var streak = computeStreak();
+    html += '<section class="spot-stats" aria-label="Resumo do repertório">' +
+      '<div><strong>' + state.songs.length + '</strong><span>' + (state.songs.length === 1 ? 'Música' : 'Músicas') + '</span></div>' +
+      '<div><strong' + (due.length ? ' class="hot"' : '') + '>' + due.length + '</strong><span>Revisões hoje</span></div>' +
+      '<div><strong>' + avgMastery() + '%</strong><span>Domínio médio</span></div>' +
+      '<div><strong>' + streak + '<small>' + (streak === 1 ? 'dia' : 'dias') + '</small></strong><span>Sequência</span></div>' +
+      '</section>';
 
-    html += '<div class="dashboard-grid"><div class="dashboard-main">';
+    var waveDays = window.innerWidth < 640 ? 30 : 60;
+    html += '<section class="wave-section"><div class="wave-head"><span>Últimos ' + waveDays + ' dias</span>' +
+      '<span>atividades por dia</span></div>' + activityWave(allActivityEvents(), waveDays) + '</section>';
 
-    html += '<div class="section"><h2 class="section-title">Prontidão por música</h2>';
+    html += '<div class="dashboard-grid"><section class="section">' +
+      '<h2 class="section-title">Prontidão por música</h2>';
     if (!state.songs.length) {
-      html += '<div class="empty"><span class="empty-mark">' + icon('music') + '</span>' +
-        'Seu repertório está vazio. Adicione a primeira música.</div>';
+      html += '<p class="muted">As músicas aparecem aqui, da mais frágil para a mais firme.</p>';
     } else {
       var ranked = state.songs.map(function (song) {
         var card = ensureCard(song);
@@ -740,35 +870,25 @@
           '</div>';
       }).join('') + '</div>';
     }
-    html += '</div></div>';
+    html += '</section>';
 
     var sessions = state.sessions.slice().sort(function (a, b) {
       return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
     }).slice(0, 5);
 
-    html += '<aside class="dashboard-side">';
-    html += '<div class="section"><h2 class="section-title">Últimos ensaios</h2>';
+    html += '<section class="section"><h2 class="section-title">Últimos ensaios</h2>';
     if (!sessions.length) {
-      html += '<div class="empty"><span class="empty-mark">' + icon('practice') + '</span>' +
-        'Nenhuma sessão registrada.</div>';
+      html += '<p class="muted">Nenhuma sessão registrada ainda.</p>';
     } else {
       html += '<div class="session-list">' + sessions.map(function (session) {
         var title = session.songTitle || (getSong(session.songId) || {}).title || 'Música removida';
         return '<div class="session-row"><div class="session-main"><strong>' + escapeHtml(title) + '</strong>' +
           '<div class="session-meta">' + formatDateTime(session.date) +
           ' · Nota média ' + Number(session.avgQuality || 0).toFixed(1) + '/5' +
-          ' · Novo intervalo: ' + SRS.formatInterval(session.newInterval) + '</div></div></div>';
+          ' · Próxima em ' + SRS.formatInterval(session.newInterval) + '</div></div></div>';
       }).join('') + '</div>';
     }
-    html += '</div>';
-
-    html += '<div class="section"><h2 class="section-title">Atalhos</h2>' +
-      '<div class="panel"><p class="small muted">Palco para tocar ao vivo, Ensaios para revisar e Repertório para organizar.</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
-      '<button class="btn btn-sm" data-action="goto-stage">' + icon('stage') + ' Palco</button>' +
-      '<button class="btn btn-sm" data-action="goto-practice">' + icon('practice') + ' Ensaios</button>' +
-      '</div></div></div>';
-    html += '</aside></div>';
+    html += '</section></div>';
 
     container.innerHTML = html;
   }
@@ -1161,8 +1281,8 @@
       'data-action="rep-tab" data-tab="songs">' + icon('library') + ' Músicas</button>' +
       '<button type="button" role="tab" aria-selected="' + (repertoireTab === 'singers') + '" ' +
       'data-action="rep-tab" data-tab="singers">' + icon('users') + ' Cantores</button>' +
-      '</div><span class="rep-meta">' + state.songs.length + ' músicas · ' +
-      state.singers.length + ' cantores</span></div>';
+      '</div><span class="rep-meta">' + state.songs.length + (state.songs.length === 1 ? ' música · ' : ' músicas · ') +
+      state.singers.length + (state.singers.length === 1 ? ' cantor' : ' cantores') + '</span></div>';
   }
 
   function renderSongs(container, actions) {
@@ -2965,6 +3085,8 @@
         break;
       case 'goto-practice': navigate('practice'); break;
       case 'goto-stage': navigate('stage'); break;
+      case 'spot-unit': swapSpot(Number(btn.dataset.index)); break;
+      case 'spot-setlist': activeSetlistId = id; navigate('stage'); break;
       case 'open-settings': navigate('data'); break;
       case 'new-setlist': setlistModal(null); break;
       case 'rename-setlist': setlistModal(getSetlist(id)); break;
@@ -3464,6 +3586,17 @@
   }
   state.songs.forEach(ensureCard);
   render();
+
+  // Destaque da navegação: posição inicial sem animar; o deslize vale só depois da 1ª pintura.
+  moveNavHighlight();
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      var navEl = $('#nav');
+      if (navEl) navEl.setAttribute('data-ready', '');
+    });
+  });
+  window.addEventListener('resize', moveNavHighlight);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveNavHighlight);
 
   // PWA: registra o service worker apenas em servidor HTTP(S). Abrir o
   // index.html diretamente pelo sistema de arquivos continua funcionando.

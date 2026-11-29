@@ -38,6 +38,7 @@ js/csv.js             Leitura do CSV "música,cantor"
 js/spaced-repetition.js  SM-2, agendamento e domínio
 js/app.js             Telas e interações
 js/*.js               HTTP, fotos, tom, letra e YouTube
+fonts/                Instrument Serif e Instrument Sans (woff2, OFL)
 icons/                Ícone do app (clave de sol) e PNGs do PWA
 sw.js                 Cache do app shell
 tests/                Testes com node:test
@@ -45,10 +46,16 @@ tests/                Testes com node:test
 
 ## Identidade
 
-Tokens "Partitura viva": papel quente, tinta escura, lápis coral e âmbar; serifada nos
-títulos e mono em números e tons. O movimento tem intenção: toque responde em 120 ms,
-superfícies ocasionais usam curvas próprias e ações de teclado (como a paleta) não animam.
-Transições usam apenas `transform`/`opacity` e respeitam `prefers-reduced-motion`.
+Direção "Palco": sala escura com holofote quente no topo e uma música por vez em destaque.
+O tema claro ("matinê") usa a mesma estrutura sobre papel quente. Títulos em Instrument
+Serif (itálico no holofote), interface em Instrument Sans — fontes locais em `fonts/`
+(licença OFL), cacheadas pelo service worker. Navegação em pílula de vidro com destaque
+que desliza até a aba ativa.
+
+Movimento segue [emilkowalski/skills](https://github.com/emilkowalski/skills): toque responde
+com `scale(.97)`, curvas `ease-out` fortes, UI abaixo de 300 ms; a entrada coreografada do
+holofote roda só na primeira visita da sessão; paleta e atalhos de teclado não animam.
+Tudo em `transform`/`opacity` e respeitando `prefers-reduced-motion`.
 
 ## Método
 
