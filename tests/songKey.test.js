@@ -33,3 +33,15 @@ test('confidenceLabel traduz a confiança', () => {
   assert.equal(confidenceLabel(0.1), 'baixa');
   assert.equal(confidenceLabel(null), '');
 });
+
+test('estimateKey aponta a relativa quando as duas leituras empatam', () => {
+  // Notas de Sol maior / Mi menor com peso parecido em Sol e Mi.
+  const c = new Array(12).fill(0.05);
+  [7, 9, 11, 0, 2, 4, 6].forEach((pc) => { c[pc] = 0.5; });
+  c[7] = 0.9;
+  c[4] = 0.9;
+  const r = estimateKey(c);
+  assert.ok(['G', 'Em'].includes(r.key));
+  assert.ok(r.alternative && ['G', 'Em'].includes(r.alternative.key) && r.alternative.key !== r.key);
+  assert.ok(r.confidence <= 0.6);
+});

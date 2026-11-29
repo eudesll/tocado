@@ -155,7 +155,8 @@ export function StoreProvider({ children, initialState }) {
                 keyName: keyResult.keyName || keyDisplayName(keyResult.key),
                 keySource: keyResult.keySource || 'Estimativa automática',
                 keyConfidence: keyResult.keyConfidence == null ? null : keyResult.keyConfidence,
-                keyMatch: keyResult.match || ''
+                keyMatch: keyResult.match || '',
+                keyAlt: keyResult.keyAlt || ''
               });
               changed = true;
             }
@@ -409,7 +410,7 @@ export function StoreProvider({ children, initialState }) {
         if (exists) { duplicates++; return; }
         const id = generateId('song');
         next.songs.push({
-          id, title, singerId: singer.id, genre: '', key: '', keyName: '', keySource: '', keyConfidence: null, keyMatch: '',
+          id, title, singerId: singer.id, genre: '', key: '', keyName: '', keySource: '', keyConfidence: null, keyMatch: '', keyAlt: '',
           difficulty: 1, duration: null, lyrics: '', lyricsSource: '', lyricsMatch: '', notes: '', sections: [],
           youtubeVideos: [], youtubeSearchUrl: songSearchUrl(title, singer.name), createdAt: new Date().toISOString(),
           card: SRS.newCard(id), keyPending: false, lyricsPending: false
@@ -432,7 +433,7 @@ export function StoreProvider({ children, initialState }) {
       const s1 = singer('Chico Buarque', 'Cantor e compositor brasileiro — biografia de exemplo.');
       const s2 = singer('Maria Bethânia', 'Cantora brasileira — biografia de exemplo.');
       const s3 = singer('Djavan', 'Cantor e compositor brasileiro — biografia de exemplo.');
-      const base = { difficulty: 2, notes: '', keyConfidence: null, keyMatch: '', lyricsMatch: '', youtubeSearchUrl: '', keyPending: false, lyricsPending: false };
+      const base = { difficulty: 2, notes: '', keyConfidence: null, keyMatch: '', keyAlt: '', lyricsMatch: '', youtubeSearchUrl: '', keyPending: false, lyricsPending: false };
       const songs = [
         { ...base, id: generateId('song'), title: 'Construção', singerId: s1.id, genre: 'MPB', key: 'Fm', keyName: 'Fá menor', keySource: 'Exemplo', duration: 6.38, createdAt: '2026-11-15T14:30:00.000Z', lyrics: 'Amou daquela vez como se fosse a última\nBeijou sua mulher como se fosse a última\nE cada filho seu como se fosse o único.', lyricsSource: 'Exemplo', sections: [{ id: generateId('section'), name: 'Verso 1', confidence: 2 }, { id: generateId('section'), name: 'Refrão', confidence: 3 }], youtubeVideos: [] },
         { ...base, id: generateId('song'), title: 'Águas de Março', singerId: s3.id, genre: 'Bossa nova', key: 'F#m', keyName: 'Fá# menor', keySource: 'Exemplo', duration: 4.55, createdAt: '2026-11-12T10:15:00.000Z', lyrics: 'É pau, é pedra, é o fim do caminho\nÉ um resto de toco, é um pouco sozinho.', lyricsSource: 'Exemplo', sections: [], youtubeVideos: [] },

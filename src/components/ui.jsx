@@ -5,7 +5,7 @@ import { useStore } from '../state/store.jsx';
 import { getSinger, singerPhoto, cardOf, masteryOf, isDueSong, singerName } from '../state/selectors.js';
 import { hueOf } from '../lib/text.js';
 import { formatDuration, formatDayShort, daysUntil, dueLabel } from '../lib/format.js';
-import { CIRCLE_MAJOR, CIRCLE_MINOR, circleIndex, songKeyLabel } from '../lib/music.js';
+import { CIRCLE_MAJOR, CIRCLE_MINOR, circleIndex, songKeyLabel, keyDisplayName } from '../lib/music.js';
 import { safeUrl } from '../lib/sanitize.js';
 import { todayIndex } from '../lib/srs.js';
 import { confidenceLabel } from '../lib/songKey.js';
@@ -77,7 +77,7 @@ export function KeyChip({ song }) {
   const title = [song.keySource, song.keyMatch && 'Faixa encontrada: ' + song.keyMatch].filter(Boolean).join(' · ');
   return (
     <span className={'chip' + (conf === 'baixa' ? ' chip-warn' : '')} title={title || undefined}>
-      {label}{conf && <small> · estimado, confiança {conf}</small>}
+      {label}{song.keyAlt && <small> ou {keyDisplayName(song.keyAlt) || song.keyAlt}</small>}{conf && <small> · estimado, confiança {conf}</small>}
     </span>
   );
 }

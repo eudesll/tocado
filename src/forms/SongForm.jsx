@@ -57,7 +57,7 @@ export function SongForm({ song }) {
   const [genre, setGenre] = useState(song ? song.genre : '');
   const [key, setKey] = useState(song ? song.key : '');
   const [keyEdited, setKeyEdited] = useState(false);
-  const [keyInfo, setKeyInfo] = useState(song ? { keyName: song.keyName, keySource: song.keySource, keyConfidence: song.keyConfidence, keyMatch: song.keyMatch } : {});
+  const [keyInfo, setKeyInfo] = useState(song ? { keyName: song.keyName, keySource: song.keySource, keyConfidence: song.keyConfidence, keyMatch: song.keyMatch, keyAlt: song.keyAlt } : {});
   const [duration, setDuration] = useState(song && song.duration ? formatDuration(song.duration) : '');
   const [difficulty, setDifficulty] = useState(song ? song.difficulty : 1);
   const [lyrics, setLyrics] = useState(song ? song.lyrics : '');
@@ -95,7 +95,7 @@ export function SongForm({ song }) {
       if (!r) { setKeyStatus('Não foi possível determinar o tom desta música.'); return; }
       if (r.key) {
         setKey((cur) => (keyEdited && cur ? cur : r.key));
-        setKeyInfo({ keyName: r.keyName, keySource: r.keySource, keyConfidence: r.keyConfidence, keyMatch: r.match });
+        setKeyInfo({ keyName: r.keyName, keySource: r.keySource, keyConfidence: r.keyConfidence, keyMatch: r.match, keyAlt: r.keyAlt || '' });
         triggerFlash('key');
       }
       if (r.durationMin) {
@@ -198,6 +198,7 @@ export function SongForm({ song }) {
       keySource: k ? (keyEdited ? 'Informado por você' : keyInfo.keySource || 'Informado por você') : '',
       keyConfidence: k && !keyEdited ? (keyInfo.keyConfidence == null ? null : keyInfo.keyConfidence) : null,
       keyMatch: k && !keyEdited ? keyInfo.keyMatch || '' : '',
+      keyAlt: k && !keyEdited ? keyInfo.keyAlt || '' : '',
       lyrics: lyrics.replace(/\r\n/g, '\n').trim(),
       lyricsSource: lyrics.trim() ? (lyricsEdited ? 'Informada por você' : lyricsInfo.source || 'Informada por você') : '',
       lyricsMatch: lyrics.trim() && !lyricsEdited ? lyricsInfo.match || '' : ''
@@ -276,6 +277,13 @@ export function SongForm({ song }) {
           </label>
         </div>
         <p className={'spot-note' + (confLabel === 'baixa' && !keyEdited ? ' warn' : '')}>{keyStatus}</p>
+        {key && !keyEdited && keyInfo.keyAlt && (
+          <p className="spot-note">Pode ser também <b>{keyDisplayName(keyInfo.keyAlt) || keyInfo.keyAlt}</b> (a relativa, com as mesmas notas). <button type="button" className="link" onClick={() => {
+            const other = keyInfo.keyAlt;
+            setKeyInfo((i) => ({ ...i, keyAlt: key, keyName: keyDisplayName(other) }));
+            setKey(other);
+          }}>Usar {keyInfo.keyAlt}</button></p>
+        )}
         {key && !keyEdited && keyInfo.keySource && (
           <p className="spot-note"><button type="button" className="link" onClick={() => { keyToken.current++; setKey(''); setKeyEdited(true); setKeyInfo({}); setKeyStatus('Digite o tom correto (ex.: C, F#m, Bb).'); }}>Não é esse tom? Corrigir</button></p>
         )}

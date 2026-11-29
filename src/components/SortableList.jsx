@@ -9,8 +9,9 @@
 import { useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
-export function SortableList({ items, getKey, getLabel, onMove, renderItem, className }) {
-  const listRef = useRef(null);
+export function SortableList({ items, getKey, getLabel, onMove, renderItem, className, listRef: externalRef, dropIndex }) {
+  const innerRef = useRef(null);
+  const listRef = externalRef || innerRef;
   const drag = useRef(null);
   const [view, setView] = useState(null); // { key, dy, target, height }
 
@@ -60,11 +61,11 @@ export function SortableList({ items, getKey, getLabel, onMove, renderItem, clas
   const draggingIndex = view ? items.findIndex((it) => getKey(it) === view.key) : -1;
 
   return (
-    <ol className={'sortable' + (view ? ' is-sorting' : '') + (className ? ' ' + className : '')} ref={listRef}>
+    <ol className={'sortable' + (view ? ' is-sorting' : '') + (dropIndex === items.length ? ' drop-end' : '') + (className ? ' ' + className : '')} ref={listRef}>
       {items.map((item, index) => {
         const key = getKey(item);
         let style;
-        let cls = 'sortable-item';
+        let cls = 'sortable-item' + (dropIndex === index ? ' drop-before' : '');
         if (view) {
           if (key === view.key) {
             cls += ' is-dragging';

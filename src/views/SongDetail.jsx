@@ -67,7 +67,7 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
   const current = vids.find((v) => v.id === videoId) || vids[0] || null;
   const searching = song.keyPending || song.lyricsPending;
   const needsData = !searching && (!song.key || !song.lyrics);
-  const lowKey = song.key && confidenceLabel(song.keyConfidence) === 'baixa';
+  const lowKey = song.key && (confidenceLabel(song.keyConfidence) === 'baixa' || !!song.keyAlt);
 
   return (
     <>
@@ -93,7 +93,12 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
       {lowKey && (
         <div className="notice">
           <Icon name="alert" />
-          <p>O tom <b>{song.key}</b> foi estimado com <b>confiança baixa</b>{song.keyMatch ? <> a partir da faixa “{song.keyMatch}”</> : null}. Confira tocando junto e corrija se precisar.</p>
+          {song.keyAlt ? (
+            <p>O tom estimado foi <b>{song.key}</b>, mas <b>{song.keyAlt}</b> (a relativa, com as mesmas notas) ficou praticamente empatado{song.keyMatch ? <> na faixa “{song.keyMatch}”</> : null}. Toque junto para conferir.</p>
+          ) : (
+            <p>O tom <b>{song.key}</b> foi estimado com <b>confiança baixa</b>{song.keyMatch ? <> a partir da faixa “{song.keyMatch}”</> : null}. Confira tocando junto e corrija se precisar.</p>
+          )}
+          {song.keyAlt && <button type="button" className="btn btn-line btn-sm" onClick={() => actions.updateSong(song.id, { key: song.keyAlt, keyName: '', keyAlt: '', keySource: 'Escolhido por você entre as duas leituras', keyConfidence: null })}>Usar {song.keyAlt}</button>}
           <button type="button" className="btn btn-line btn-sm" onClick={() => openSongForm(song)}>Corrigir</button>
         </div>
       )}

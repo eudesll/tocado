@@ -1,10 +1,11 @@
 /* Setlists.jsx — Cada show é um ingresso; a ordem é montada por toque ou arrasto. */
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useStore } from '../state/store.jsx';
 import { navigate } from '../state/router.js';
 import { Icon } from '../components/Icon.jsx';
 import { DiscArt, IconButton, EmptyState } from '../components/ui.jsx';
 import { SortableList } from '../components/SortableList.jsx';
+import { usePoolDrag } from '../components/usePoolDrag.js';
 import { getSetlist, setlistSongs, setlistMinutes, singerName } from '../state/selectors.js';
 import { formatDuration, formatDateTime } from '../lib/format.js';
 import { fold, pad2, plural } from '../lib/text.js';
@@ -21,6 +22,14 @@ export function Setlists({ activeId, ui, setUi, openSetlistForm }) {
       .filter((s) => !q || fold(s.title + ' ' + singerName(state, s.singerId)).includes(q))
       .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' }));
   }, [state, active, ui.setlistSearch]);
+
+  const listRef = useRef(null);
+  const zoneRef = useRef(null);
+  const { drag, sourceProps } = usePoolDrag({
+    listRef,
+    zoneRef,
+    onDrop: (songId, index) => active && actions.setlistMove(active.id, songId, index)
+  });
 
   if (!state.songs.length) {
     return <EmptyState icon="setlists">Cadastre músicas no repertório para montar um setlist.</EmptyState>;
@@ -50,7 +59,7 @@ export function Setlists({ activeId, ui, setUi, openSetlistForm }) {
         <EmptyState icon="setlists">Dê um nome ao show e escolha as músicas na ordem em que vai tocar.</EmptyState>
       ) : (
         <section className="show">
-          <div className="show-main">
+          <div className="show-main" ref={zoneRef}>
             <div className="show-head">
               <div>
                 <h2>{active.name}</h2>
@@ -62,10 +71,12 @@ export function Setlists({ activeId, ui, setUi, openSetlistForm }) {
               </div>
             </div>
             {!songs.length ? (
-              <div className="empty empty-sm">Show vazio. Toque nas músicas ao lado para pôr na ordem.</div>
+              <div className={'empty empty-sm' + (drag && drag.index != null ? ' is-target' : '')}>Show vazio. Toque nas músicas ao lado ou arraste uma para cá.</div>
             ) : (
               <SortableList
                 className="show-list"
+                listRef={listRef}
+                dropIndex={drag ? drag.index : null}
                 items={songs}
                 getKey={(s) => s.id}
                 getLabel={(s) => s.title}
@@ -88,6 +99,7 @@ export function Setlists({ activeId, ui, setUi, openSetlistForm }) {
           </div>
           <aside className="pool">
             <h3>Pôr no show</h3>
+            <p className="pool-hint">Toque para pôr no fim, ou arraste até a posição{typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? ' (segure e arraste)' : ''}.</p>
             <label className="search-field search-field-sm">
               <Icon name="search" />
               <input type="search" enterKeyHint="search" aria-label="Buscar música para pôr no show" placeholder="Buscar música ou cantor"
@@ -98,7 +110,8 @@ export function Setlists({ activeId, ui, setUi, openSetlistForm }) {
             ) : (
               <div className="pool-list">
                 {available.map((s) => (
-                  <button key={s.id} type="button" className="pool-pill" onClick={() => actions.setlistAdd(active.id, s.id)} title="Pôr no fim do show">
+                  <button key={s.id} type="button" className={'pool-pill' + (drag && drag.songId === s.id ? ' is-source' : '')}
+                    title="Toque para pôr no fim do show, ou arraste até a posição" {...sourceProps(s.id, s.title, () => actions.setlistAdd(active.id, s.id))}>
                     <Icon name="plus" />{s.title}
                   </button>
                 ))}
@@ -107,6 +120,12 @@ export function Setlists({ activeId, ui, setUi, openSetlistForm }) {
           </aside>
         </section>
       )}
+      {drag && (
+        <div className="drag-ghost" style={{ transform: 'translate(' + (drag.x + 12) + 'px, ' + (drag.y - 18) + 'px)' }} aria-hidden="true">
+          <Icon name="plus" />{drag.label}
+        </div>
+      )}
+      <p className="sr-only" aria-live="polite">{drag ? (drag.index != null ? 'Soltar na posição ' + (drag.index + 1) : 'Arraste até a lista do show') : ''}</p>
     </>
   );
 }

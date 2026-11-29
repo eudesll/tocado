@@ -178,6 +178,8 @@ function sanitizeSong(raw, usedIds, singerIds) {
     keyConfidence: raw.keyConfidence == null || raw.keyConfidence === '' ? null : decimal(raw.keyConfidence, 0, 1, null),
     // Faixa encontrada na busca automática ("Título — Artista"), para conferência.
     keyMatch: text(raw.keyMatch, 300),
+    // Leitura alternativa quando maior e relativa menor empatam (ex.: "Bm" para "D").
+    keyAlt: /^[A-G]#?m?$/.test(String(raw.keyAlt || '')) ? String(raw.keyAlt) : '',
     lyrics: text(raw.lyrics, LIMITS.lyrics),
     lyricsSource: text(raw.lyricsSource, 200),
     lyricsMatch: text(raw.lyricsMatch, 300),
