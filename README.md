@@ -22,8 +22,8 @@ npm test                      # Node >= 20, sem dependências
   quintas com o tom e o relativo, atividade e ações rápidas.
 - **Ensaios** — revisões SM-2, avaliação `0`–`5` por trecho (também por teclado),
   progresso da sessão, círculo das quintas e letra consultável.
-- **Palco** — setlists feitos com as músicas do repertório; arraste para adicionar,
-  remover e reordenar. Modo tela cheia com letra grande e atalhos de teclado.
+- **Setlists** — a ordem do show com as músicas do repertório; arraste para adicionar,
+  remover e reordenar.
 - **Geral** — paleta `Ctrl/⌘ + K`, drawers, ícones SVG próprios, backup/importação JSON
   e importação de CSV (`música,cantor`) em Ajustes, dados de teste, sincronização entre
   abas e acessibilidade por teclado.
@@ -46,7 +46,7 @@ tests/                Testes com node:test
 
 ## Identidade
 
-Direção "Palco": sala escura com holofote quente no topo e uma música por vez em destaque.
+Direção visual "Palco": sala escura com holofote quente no topo e uma música por vez em destaque.
 O tema claro ("matinê") usa a mesma estrutura sobre papel quente. Títulos em Instrument
 Serif (itálico no holofote), interface em Instrument Sans — fontes locais em `fonts/`
 (licença OFL), cacheadas pelo service worker. Navegação em pílula de vidro com destaque
@@ -77,5 +77,5 @@ suíte a cada push/PR.
 
 - Agendamento independente por trecho e lembretes de revisão.
 - Sincronização entre dispositivos.
-- Cifras/partituras e rolagem automática no palco.
+- Cifras/partituras.
 - Estatísticas preditivas e treino de ouvido.

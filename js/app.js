@@ -21,9 +21,8 @@
   var practice = { step: 'setup', songId: null, ratings: {}, result: null, activeUnit: null };
   var practiceSearchTerm = '';
 
-  // Paleta de comandos e modo palco
+  // Paleta de comandos
   var paletteState = { open: false, items: [], index: 0, previousFocus: null };
-  var stageState = { open: false, songIds: [], songId: null, setName: '', font: 2 };
   var activeSetlistId = null;
   var setlistSearchTerm = '';
   var setlistDrag = { songId: null, source: null };
@@ -195,6 +194,10 @@
       btn.setAttribute('aria-label', 'Ativar tema ' + (theme === 'dark' ? 'claro' : 'escuro'));
       btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
     }
+    // A barra de status do celular acompanha o tema escolhido, não só o do sistema.
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#0b0a08' : '#f2eadc');
+    });
     if (persist !== false) {
       try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* ignore */ }
     }
@@ -429,7 +432,17 @@
 
   function dueLabel(card) {
     var diff = daysUntil(card.due);
-    if (diff < 0) return 'Atrasada (' + Math.abs(diff) + 'd)';
+    if (diff < 0) {
+      var late = Math.abs(diff);
+      if (late === 1) return 'Atrasada há 1 dia';
+      if (late <= 7) return 'Atrasada há ' + late + ' dias';
+      // Depois de uma semana, a data diz mais que "400d".
+      var since = new Date(card.due * SRS.MS_PER_DAY);
+      var sameYear = since.getUTCFullYear() === new Date().getUTCFullYear();
+      return 'Atrasada desde ' + since.toLocaleDateString('pt-BR', sameYear
+        ? { timeZone: 'UTC', day: 'numeric', month: 'short' }
+        : { timeZone: 'UTC', month: 'short', year: 'numeric' }).replace('.', '');
+    }
     if (diff === 0) return 'Para hoje';
     return 'Em ' + SRS.formatInterval(diff);
   }
@@ -539,7 +552,7 @@
     dashboard: { title: 'Hoje', sub: 'O que praticar agora' },
     songs: { title: 'Repertório', sub: 'Músicas e cantores do seu repertório' },
     singers: { title: 'Cantores', sub: 'Os intérpretes do seu repertório' },
-    stage: { title: 'Palco', sub: 'Monte setlists com músicas do repertório e execute com letra grande' },
+    setlists: { title: 'Setlists', sub: 'Monte a ordem do show com as músicas do repertório' },
     practice: { title: 'Ensaios', sub: 'Prática espaçada, uma música por vez' },
     song: { title: 'Música', sub: 'Resumo e vídeos da música' },
     method: { title: 'Como funciona', sub: 'O método por trás do sistema de revisões' },
@@ -614,7 +627,7 @@
       case 'dashboard': renderDashboard(container, actions); break;
       case 'singers': renderSingers(container, actions); break;
       case 'songs': renderSongs(container, actions); break;
-      case 'stage': renderStage(container, actions); break;
+      case 'setlists': renderSetlists(container, actions); break;
       case 'practice': renderPractice(container, actions); break;
       case 'song': renderSongSummary(container, actions); break;
       case 'method': renderMethod(container, actions); break;
@@ -696,13 +709,19 @@
       '" stroke-dashoffset="' + (c * (1 - pct / 100)).toFixed(2) + '" transform="rotate(-90 18 18)"/></svg>';
   }
 
+  // Títulos longos ganham uma escala menor para o holofote não ocupar a tela inteira.
+  function spotTitleSize(title) {
+    var len = String(title || '').length;
+    return len > 36 ? ' is-xlong' : len > 18 ? ' is-long' : '';
+  }
+
   function spotMarkup(u, i, total) {
     var song = u.song;
     var late = daysUntil(u.card.due) < 0;
     var key = songKeyLabel(song);
     return '<p class="spot-eyebrow">Próxima no ensaio · <b>' + (i + 1) + ' de ' + total + '</b></p>' +
       '<div class="spot-title-wrap"><span class="spot-ghost" aria-hidden="true">' + pad2(i + 1) + '</span>' +
-      '<h2 class="spot-title">' + escapeHtml(song.title) + '</h2></div>' +
+      '<h2 class="spot-title' + spotTitleSize(song.title) + '">' + escapeHtml(song.title) + '</h2></div>' +
       '<p class="spot-who">' + escapeHtml(singerName(song.singerId)) + '</p>' +
       '<div class="spot-chips">' +
       (key ? '<span class="spot-chip">' + escapeHtml(key) + '</span>' : '') +
@@ -780,7 +799,7 @@
       html += '<div class="spot-stage" id="spotStage" data-index="0">' + spotMarkup(weak[0], 0, weak.length) + '</div>' +
         '<div class="spot-cta">' +
         '<button class="btn btn-primary btn-go" id="spotGo" data-action="practice-song" data-id="' + escapeHtml(weak[0].song.id) + '">' +
-        icon('play') + ' Começar ensaio <small>· ~' + minutes + ' min</small></button>' +
+        icon('play') + ' Começar ensaio <small>' + minutes + ' min</small></button>' +
         '<button class="btn btn-line" data-action="goto-practice">Ver todos os ensaios</button></div>';
     } else if (state.songs.length) {
       html += '<div class="spot-stage"><p class="spot-eyebrow">Sem pendências</p>' +
@@ -788,10 +807,10 @@
         '<p class="spot-who">Nenhum trecho frágil ou revisão pendente. Escolha uma música para manter o ritmo.</p></div>' +
         '<div class="spot-cta"><button class="btn btn-primary btn-go" data-action="goto-songs">' +
         icon('library') + ' Abrir repertório</button>' +
-        '<button class="btn btn-line" data-action="goto-stage">Ir para o palco</button></div>';
+        '<button class="btn btn-line" data-action="goto-setlists">Abrir setlists</button></div>';
     } else {
       html += '<div class="spot-stage"><p class="spot-eyebrow">Primeiro ensaio</p>' +
-        '<div class="spot-title-wrap"><h2 class="spot-title">Palco vazio.</h2></div>' +
+        '<div class="spot-title-wrap"><h2 class="spot-title">Repertório vazio.</h2></div>' +
         '<p class="spot-who">Adicione a primeira música — tom, letra e vídeos chegam sozinhos.</p></div>' +
         '<div class="spot-cta"><button class="btn btn-primary btn-go" data-action="add-song">' +
         icon('plus') + ' Adicionar música</button>' +
@@ -804,7 +823,7 @@
     var setlist = nextSetlist();
     if (weak.length || setlist) {
       html += '<section class="queue-section"><div class="queue-head">' +
-        '<h2 class="section-title">' + (weak.length ? 'Na fila de hoje' : 'No palco') + '</h2>' +
+        '<h2 class="section-title">' + (weak.length ? 'Na fila de hoje' : 'Setlists') + '</h2>' +
         '<button class="btn btn-ghost btn-sm" data-action="add-song">' + icon('plus') + ' Música</button></div>' +
         '<div class="queue">';
       html += weak.map(function (u, i) {
@@ -824,15 +843,15 @@
         var setSongs = setlistSongs(setlist);
         var total = setSongs.reduce(function (a, s) { return a + (Number(s.duration) || 0); }, 0);
         html += '<button type="button" class="queue-card queue-set" data-action="spot-setlist" data-id="' + escapeHtml(setlist.id) + '">' +
-          '<span class="queue-kicker">Próximo palco</span>' +
+          '<span class="queue-kicker">Próximo show</span>' +
           '<span class="queue-body"><span class="queue-title">' + escapeHtml(setlist.name || 'Setlist') + '</span>' +
           '<span class="queue-meta">' + setSongs.length + (setSongs.length === 1 ? ' música' : ' músicas') +
           (total ? ' · ' + Math.round(total) + ' min' : '') + '</span></span></button>';
       } else {
-        html += '<button type="button" class="queue-card queue-set" data-action="goto-stage">' +
-          '<span class="queue-kicker">Palco</span>' +
+        html += '<button type="button" class="queue-card queue-set" data-action="goto-setlists">' +
+          '<span class="queue-kicker">Setlists</span>' +
           '<span class="queue-body"><span class="queue-title">Monte um setlist</span>' +
-          '<span class="queue-meta">Ordem do show e letra grande para cantar.</span></span></button>';
+          '<span class="queue-meta">A ordem do próximo show, com as músicas do repertório.</span></span></button>';
       }
       html += '</div></section>';
     }
@@ -1301,7 +1320,7 @@
     var genreKeys = Object.keys(genres).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
 
     var filterBar = '<div class="filters">' +
-      '<input id="searchInput" class="search" aria-label="Buscar música" placeholder="Buscar música..." value="' + escapeHtml(searchTerm) + '">' +
+      '<input id="searchInput" type="search" enterkeyhint="search" class="search" aria-label="Buscar música" placeholder="Buscar música..." value="' + escapeHtml(searchTerm) + '">' +
       '<select id="filterSinger" class="search" aria-label="Filtrar por cantor"><option value="">Todos os cantores</option>' +
       state.singers.map(function (sg) {
         return '<option value="' + escapeHtml(sg.id) + '"' + (songFilters.singer === sg.id ? ' selected' : '') + '>' +
@@ -1383,7 +1402,6 @@
         '<span class="song-card-status' + (due ? ' pending' : '') + '">' +
         icon(due ? 'clock' : 'check') + (due ? 'Pendente' : 'Em dia') + '</span>' +
         '<div class="song-card-actions">' +
-        iconAction('stage-song', 'stage', 'Abrir no palco', s.id) +
         (due ? iconAction('practice-song', 'practice', 'Revisar', s.id) : '') +
         iconAction('ver-videos', 'video', 'Vídeos', s.id) +
         iconAction('edit-song', 'edit', 'Editar', s.id) +
@@ -1417,7 +1435,7 @@
       title: editing ? 'Renomear setlist' : 'Novo setlist',
       submitLabel: editing ? 'Salvar' : 'Criar',
       bodyHtml: '<div class="callout accent"><strong>Setlist:</strong> uma lista de músicas do repertório ' +
-        'para tocar nesta ordem no modo palco.</div>' +
+        'na ordem em que você vai tocar.</div>' +
         '<div class="field"><label for="setlistNameInput">Nome do setlist *</label>' +
         '<input name="name" id="setlistNameInput" required maxlength="200" ' +
         'value="' + escapeHtml(editing ? existing.name : '') + '" placeholder="Ex.: Show de sexta"></div>',
@@ -1440,7 +1458,7 @@
     });
   }
 
-  function renderStage(container, actions) {
+  function renderSetlists(container, actions) {
     ensureActiveSetlist();
 
     actions.innerHTML =
@@ -1448,7 +1466,7 @@
       '<button class="btn btn-primary" data-action="new-setlist">' + icon('plus') + ' Novo setlist</button>';
 
     if (!state.songs.length) {
-      container.innerHTML = '<div class="empty"><span class="empty-mark">' + icon('stage') + '</span>' +
+      container.innerHTML = '<div class="empty"><span class="empty-mark">' + icon('lines') + '</span>' +
         'Cadastre músicas no repertório para montar um setlist.</div>';
       return;
     }
@@ -1458,7 +1476,7 @@
     /* ------------------ Lista de setlists ------------------ */
     html += '<aside class="setlist-side"><div class="section-heading-row">' +
       '<h2 class="section-title">Setlists (' + state.setlists.length + ')</h2>' +
-      tip('Cada setlist é uma ordem própria de músicas. O modo palco segue exatamente essa sequência.') +
+      tip('Cada setlist é uma ordem própria de músicas do repertório.') +
       '</div><div class="setlist-list">';
     if (!state.setlists.length) {
       html += '<div class="empty"><span class="empty-mark">' + icon('lines') + '</span>' +
@@ -1486,12 +1504,10 @@
       var songs = setlistSongs(active);
       html += '<div class="panel setlist-head">' +
         '<div class="section-heading-row"><h3>' + escapeHtml(active.name) + '</h3>' +
-        tip('Use as setas para reordenar. A ordem aqui é a ordem de execução no palco.') + '</div>' +
+        tip('Arraste ou use as setas para reordenar. A ordem aqui é a ordem do show.') + '</div>' +
         '<p class="muted">' + songs.length + (songs.length === 1 ? ' música' : ' músicas') +
         ' · Criado em ' + formatDateTime(active.createdAt) + '</p>' +
         '<div class="setlist-head-actions">' +
-        '<button class="btn btn-primary btn-sm" data-action="open-setlist-stage" data-id="' + escapeHtml(active.id) + '">' +
-        icon('play') + ' Abrir no palco</button>' +
         '<button class="btn btn-sm" data-action="rename-setlist" data-id="' + escapeHtml(active.id) + '">' +
         icon('edit') + ' Renomear</button>' +
         '<button class="btn btn-sm btn-danger" data-action="delete-setlist" data-id="' + escapeHtml(active.id) + '">' +
@@ -1550,7 +1566,7 @@
           'Dentro do setlist, arraste para reordenar.') +
         '</div>' +
         '<div class="filters setlist-filters">' +
-        '<input id="setlistSearch" class="search" aria-label="Buscar música para adicionar" ' +
+        '<input id="setlistSearch" type="search" enterkeyhint="search" class="search" aria-label="Buscar música para adicionar" ' +
         'placeholder="Buscar música ou cantor..." value="' + escapeHtml(setlistSearchTerm) + '">' +
         '<span class="list-count">' + available.length + (available.length === 1 ? ' disponível' : ' disponíveis') + '</span>' +
         '</div>';
@@ -1596,87 +1612,6 @@
       if (clientY < rect.top + rect.height / 2) return i;
     }
     return items.length;
-  }
-
-  function openStage(songId, songIds, setName) {
-    var ids = (songIds && songIds.length ? songIds.slice() : [songId]).filter(function (id) { return !!getSong(id); });
-    if (!ids.length) { toast('Adicione músicas ao setlist antes de abrir o palco.'); return; }
-    stageState.open = true;
-    stageState.songIds = ids;
-    stageState.songId = songId && ids.indexOf(songId) !== -1 ? songId : ids[0];
-    stageState.setName = setName || '';
-    stageState.font = 2;
-    renderStageMode();
-  }
-
-  function closeStage() {
-    stageState.open = false;
-    stageState.songIds = [];
-    stageState.songId = null;
-    stageState.setName = '';
-    var overlay = $('#stageMode');
-    if (overlay) { overlay.hidden = true; overlay.innerHTML = ''; }
-    document.body.classList.remove('stage-open');
-    render();
-  }
-
-  function renderStageMode() {
-    var overlay = $('#stageMode');
-    if (!overlay) return;
-    var songs = stageState.songIds.map(getSong).filter(Boolean);
-    var index = -1;
-    for (var i = 0; i < songs.length; i++) if (songs[i].id === stageState.songId) { index = i; break; }
-    if (index < 0) { closeStage(); return; }
-    var song = songs[index];
-    var sections = (song.sections || []).filter(function (u) { return u && u.name; });
-
-    var marks = sections.length ? '<div class="stage-marks">' + sections.map(function (u, k) {
-      var conf = Number(u.confidence);
-      if (!isFinite(conf)) conf = 3;
-      return '<span class="stage-mark"><b>' + markLetter(k) + '</b>' + escapeHtml(u.name) +
-        ' · ' + conf + '/5</span>';
-    }).join('') + '</div>' : '';
-
-    overlay.innerHTML =
-      '<div class="stage-bar">' +
-        '<div class="stage-song"><span class="stage-index">' + String(index + 1).padStart(2, '0') + ' / ' +
-          String(songs.length).padStart(2, '0') + '</span>' +
-          '<div><strong>' + escapeHtml(song.title) + '</strong><span>' +
-          (stageState.setName ? escapeHtml(stageState.setName) + ' · ' : '') +
-          escapeHtml(singerName(song.singerId)) + (song.key ? ' · ' + escapeHtml(song.key) : '') +
-          (song.duration ? ' · ' + formatDuration(song.duration) : '') + '</span></div></div>' +
-        '<div class="stage-bar-actions">' +
-          '<button type="button" class="stage-btn" data-action="stage-font" data-delta="-1" aria-label="Diminuir letra">A−</button>' +
-          '<button type="button" class="stage-btn" data-action="stage-font" data-delta="1" aria-label="Aumentar letra">A+</button>' +
-          '<button type="button" class="stage-btn" data-action="stage-close">' + icon('close') + ' Sair</button>' +
-        '</div>' +
-      '</div>' + marks +
-      '<div class="stage-lyrics" data-size="' + stageState.font + '" tabindex="0">' +
-        (song.lyrics ? escapeHtml(song.lyrics) : '<span class="stage-empty">Sem letra cadastrada para esta música.</span>') +
-      '</div>' +
-      '<div class="stage-foot">' +
-        '<button type="button" class="stage-btn" data-action="stage-prev" aria-label="Música anterior">' +
-          icon('arrow-left') + '</button>' +
-        '<span class="stage-hint"><kbd>←</kbd> <kbd>→</kbd> trocam de música · <kbd>Esc</kbd> sai · ' +
-          '<kbd>+</kbd> <kbd>−</kbd> mudam a letra</span>' +
-        '<button type="button" class="stage-btn" data-action="stage-scroll" data-delta="1" aria-label="Rolar letra">' +
-          icon('arrow-down') + '</button>' +
-        '<button type="button" class="stage-btn" data-action="stage-next" aria-label="Próxima música">' +
-          icon('arrow-right') + '</button>' +
-      '</div>';
-    overlay.hidden = false;
-    document.body.classList.add('stage-open');
-    var lyrics = overlay.querySelector('.stage-lyrics');
-    if (lyrics) lyrics.focus({ preventScroll: true });
-  }
-
-  function stageStep(delta) {
-    var ids = stageState.songIds;
-    if (!ids.length) return;
-    var index = ids.indexOf(stageState.songId);
-    if (index < 0) index = 0;
-    stageState.songId = ids[(index + delta + ids.length) % ids.length];
-    renderStageMode();
   }
 
   /** Tela de resumo da música, com mini player dos vídeos anexados. */
@@ -1767,7 +1702,7 @@
 
     html += '<div class="section-heading-row summary-section-heading">' +
       '<h2 class="section-title">Vídeos (' + vids.length + ')</h2>' +
-      tip('Vídeos de referência ficam anexados à música e podem ser abertos no palco como letra.') + '</div>';
+      tip('Vídeos de referência ficam anexados à música e tocam no mini player.') + '</div>';
     html += '<div class="panel">';
     if (hasVideosSafe(vids, currentVideoId)) {
       var currentVideo = vids.find(function (v) { return v.id === currentVideoId; }) || vids[0];
@@ -1818,8 +1753,6 @@
       '<div class="quick-actions">' +
       '<button class="btn btn-primary btn-sm" data-action="practice-song" data-id="' + escapeHtml(song.id) + '">' +
       icon('practice') + ' Revisar</button>' +
-      '<button class="btn btn-sm" data-action="stage-song" data-id="' + escapeHtml(song.id) + '">' +
-      icon('stage') + ' Abrir no palco</button>' +
       '<button class="btn btn-sm" data-action="manage-videos">' + icon('video') + ' Vídeos</button>' +
       (needsData ? '<button class="btn btn-sm" data-action="enrich-song" data-id="' + escapeHtml(song.id) + '">' +
         icon('spark') + ' Buscar tom/letra</button>' : '') +
@@ -2499,7 +2432,7 @@
       tip('Ensaios extras não substituem as revisões: eles apenas atualizam o cartão da música escolhida.') +
       '</div>' +
       '<div class="filters practice-filters">' +
-      '<input id="practiceSearch" class="search" aria-label="Buscar música para praticar" ' +
+      '<input id="practiceSearch" type="search" enterkeyhint="search" class="search" aria-label="Buscar música para praticar" ' +
       'placeholder="Buscar música ou cantor..." value="' + escapeHtml(practiceSearchTerm) + '">' +
       '<span class="list-count">' + others.length + (others.length === 1 ? ' música' : ' músicas') + '</span>' +
       '</div>';
@@ -2544,8 +2477,6 @@
     var labels = ['Esqueci', 'Muito difícil', 'Difícil', 'Razoável', 'Bom', 'Perfeito'];
 
     actions.innerHTML =
-      '<button class="btn" data-action="stage-song" data-id="' + escapeHtml(song.id) + '">' +
-      icon('stage') + ' Ver letra no palco</button>' +
       '<button class="btn btn-ghost" data-action="practice-cancel">Cancelar</button>';
 
     var html = '<div class="practice-setup practice-grid">';
@@ -2618,9 +2549,7 @@
       '</div>' +
       '<div class="panel"><h3>Dica de execução</h3>' +
       '<p class="small">Trechos com confiança baixa merecem atenção primeiro. ' +
-      'Depois de avaliar, o sistema agenda a próxima revisão e destaca o que ficou fraco no resultado.</p>' +
-      '<button class="btn btn-sm" data-action="stage-song" data-id="' + escapeHtml(song.id) + '">' +
-      icon('stage') + ' Abrir letra no palco</button></div>' +
+      'Depois de avaliar, o sistema agenda a próxima revisão e destaca o que ficou fraco no resultado.</p></div>' +
       '</aside></div>';
 
     container.innerHTML = html;
@@ -2952,7 +2881,7 @@
     var cmds = [
       { group: 'Ir para', icon: 'home', label: 'Hoje', hint: 'visão geral', run: function () { navigate('dashboard'); } },
       { group: 'Ir para', icon: 'library', label: 'Repertório', hint: 'músicas e cantores', run: function () { navigate('songs'); } },
-      { group: 'Ir para', icon: 'stage', label: 'Palco', hint: 'modo apresentação', run: function () { navigate('stage'); } },
+      { group: 'Ir para', icon: 'lines', label: 'Setlists', hint: 'ordem do show', run: function () { navigate('setlists'); } },
       { group: 'Ir para', icon: 'practice', label: 'Ensaios', hint: 'revisões espaçadas', run: function () { navigate('practice'); } },
       { group: 'Ir para', icon: 'settings', label: 'Ajustes', hint: 'backup e dados', run: function () { navigate('data'); } },
       { group: 'Ações', icon: 'plus', label: 'Nova música', hint: 'cadastrar', run: function () { songModal(null); } },
@@ -3084,9 +3013,9 @@
         render();
         break;
       case 'goto-practice': navigate('practice'); break;
-      case 'goto-stage': navigate('stage'); break;
+      case 'goto-setlists': navigate('setlists'); break;
       case 'spot-unit': swapSpot(Number(btn.dataset.index)); break;
-      case 'spot-setlist': activeSetlistId = id; navigate('stage'); break;
+      case 'spot-setlist': activeSetlistId = id; navigate('setlists'); break;
       case 'open-settings': navigate('data'); break;
       case 'new-setlist': setlistModal(null); break;
       case 'rename-setlist': setlistModal(getSetlist(id)); break;
@@ -3130,29 +3059,6 @@
         songIds[pos] = songIds[next];
         songIds[next] = tmp;
         save(); render();
-        break;
-      }
-      case 'open-setlist-stage': {
-        var stageSetlist = getSetlist(id);
-        if (!stageSetlist) break;
-        var stageIds = (stageSetlist.songIds || []).filter(function (sid) { return !!getSong(sid); });
-        openStage(stageIds[0], stageIds, stageSetlist.name);
-        break;
-      }
-      case 'stage-song': openStage(id); break;
-      case 'stage-close': closeStage(); break;
-      case 'stage-prev': stageStep(-1); break;
-      case 'stage-next': stageStep(1); break;
-      case 'stage-font': {
-        var delta = Number(btn.dataset.delta) || 0;
-        stageState.font = Math.max(1, Math.min(3, stageState.font + delta));
-        var lyricsBox = $('#stageMode .stage-lyrics');
-        if (lyricsBox) lyricsBox.setAttribute('data-size', String(stageState.font));
-        break;
-      }
-      case 'stage-scroll': {
-        var scrollBox = $('#stageMode .stage-lyrics');
-        if (scrollBox) scrollBox.scrollBy({ top: Number(btn.dataset.delta || 1) * scrollBox.clientHeight * 0.65, behavior: 'smooth' });
         break;
       }
       case 'open-method': navigate('method'); break;
@@ -3325,7 +3231,7 @@
 
   // Arrastar e soltar nos setlists (HTML5 DnD, sem dependências).
   document.addEventListener('dragstart', function (e) {
-    if (currentView !== 'stage' || !e.target || !e.target.closest) return;
+    if (currentView !== 'setlists' || !e.target || !e.target.closest) return;
     var row = e.target.closest('[data-drag-song]');
     if (!row || !row.dataset.dragSong) return;
     setlistDrag = {
@@ -3340,7 +3246,7 @@
   });
 
   document.addEventListener('dragover', function (e) {
-    if (currentView !== 'stage' || !setlistDrag.songId || !e.target || !e.target.closest) return;
+    if (currentView !== 'setlists' || !setlistDrag.songId || !e.target || !e.target.closest) return;
     var zone = e.target.closest('[data-drop-setlist], [data-drop-available]');
     if (!zone || !getSetlist(activeSetlistId)) return;
     if (zone.hasAttribute('data-drop-available') && setlistDrag.source !== 'setlist') return;
@@ -3360,7 +3266,7 @@
   });
 
   document.addEventListener('drop', function (e) {
-    if (currentView !== 'stage' || !e.target || !e.target.closest) return;
+    if (currentView !== 'setlists' || !e.target || !e.target.closest) return;
     var zone = e.target.closest('[data-drop-setlist], [data-drop-available]');
     if (!zone) return;
     e.preventDefault();
@@ -3451,24 +3357,6 @@
       else if (e.key === 'ArrowDown') { e.preventDefault(); movePalette(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); movePalette(-1); }
       else if (e.key === 'Enter') { e.preventDefault(); runPaletteItem(paletteState.index); }
-      return;
-    }
-
-    if (stageState.open) {
-      if (e.key === 'Escape') { e.preventDefault(); closeStage(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); stageStep(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); stageStep(1); }
-      else if (e.key === '+' || e.key === '=') {
-        e.preventDefault();
-        stageState.font = Math.min(3, stageState.font + 1);
-        var lb = $('#stageMode .stage-lyrics');
-        if (lb) lb.setAttribute('data-size', String(stageState.font));
-      } else if (e.key === '-') {
-        e.preventDefault();
-        stageState.font = Math.max(1, stageState.font - 1);
-        var lb2 = $('#stageMode .stage-lyrics');
-        if (lb2) lb2.setAttribute('data-size', String(stageState.font));
-      }
       return;
     }
 

@@ -5,7 +5,7 @@
  * ========================================================================= */
 'use strict';
 
-var CACHE_NAME = 'tocado-shell-v19';
+var CACHE_NAME = 'tocado-shell-v20';
 var APP_SHELL = [
   './',
   './index.html',
