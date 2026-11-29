@@ -1,13 +1,9 @@
-'use strict';
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import * as SRS from '../src/lib/srs.js';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { loadScript } = require('./helpers');
-
-const srs = () => loadScript('js/spaced-repetition.js').SRS;
 
 test('dayIndex usa o dia do calendário local, ancorado em UTC', () => {
-  const SRS = srs();
   const early = new Date(2026, 0, 15, 0, 5);
   const late = new Date(2026, 0, 15, 23, 55);
   const expected = Math.floor(Date.UTC(2026, 0, 15) / SRS.MS_PER_DAY);
@@ -17,7 +13,6 @@ test('dayIndex usa o dia do calendário local, ancorado em UTC', () => {
 });
 
 test('newCard cria cartão inicial vencendo hoje', () => {
-  const SRS = srs();
   const card = SRS.newCard('song_1');
   assert.equal(card.songId, 'song_1');
   assert.equal(card.ease, 2.5);
@@ -29,7 +24,6 @@ test('newCard cria cartão inicial vencendo hoje', () => {
 });
 
 test('schedule aplica SM-2 em acertos consecutivos', () => {
-  const SRS = srs();
   let card = SRS.newCard('song_1');
   const day = 20000;
 
@@ -53,7 +47,6 @@ test('schedule aplica SM-2 em acertos consecutivos', () => {
 });
 
 test('schedule trata erro como lapse e reagenda para amanhã', () => {
-  const SRS = srs();
   let card = SRS.schedule(SRS.newCard('song_1'), 5, 20000);
   card = SRS.schedule(card, 1, 20001);
   assert.equal(card.interval, 1);
@@ -65,7 +58,6 @@ test('schedule trata erro como lapse e reagenda para amanhã', () => {
 });
 
 test('schedule limita notas ao intervalo 0..5 e não muta o cartão original', () => {
-  const SRS = srs();
   const original = SRS.newCard('song_1');
   const high = SRS.schedule(original, 99, 20000);
   const low = SRS.schedule(original, -5, 20000);
@@ -75,7 +67,6 @@ test('schedule limita notas ao intervalo 0..5 e não muta o cartão original', (
 });
 
 test('isDue compara com o dia informado', () => {
-  const SRS = srs();
   const card = { due: 100 };
   assert.equal(SRS.isDue(card, 99), false);
   assert.equal(SRS.isDue(card, 100), true);
@@ -84,7 +75,6 @@ test('isDue compara com o dia informado', () => {
 });
 
 test('formatInterval produz rótulos legíveis', () => {
-  const SRS = srs();
   assert.equal(SRS.formatInterval(0), 'hoje');
   assert.equal(SRS.formatInterval(1), '1 dia');
   assert.equal(SRS.formatInterval(2), '2 dias');
@@ -93,7 +83,6 @@ test('formatInterval produz rótulos legíveis', () => {
 });
 
 test('mastery cresce com histórico consistente e recomendação reflete o estado', () => {
-  const SRS = srs();
   let card = SRS.newCard('song_1');
   assert.equal(SRS.mastery(card), 0);
   assert.equal(SRS.recommendation(card), 'Começar a praticar');

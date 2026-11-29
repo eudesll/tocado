@@ -1,84 +1,93 @@
 # Tocadô
 
-App web **local-first, sem dependências nem build** para organizar repertório, ensaiar com
-repetição espaçada e montar setlists. Dados no `localStorage`, PWA offline e temas claro/escuro.
+App web **local-first** para organizar repertório, ensaiar com repetição espaçada e montar
+setlists. Os dados ficam no próprio aparelho (IndexedDB), o app funciona offline (PWA) e tem
+temas escuro ("palco") e claro ("matinê").
 
 **Publicado:** <https://eudesll.github.io/tocado/>
 
 ## Rodar
 
-Abra `index.html` em um navegador moderno. Para instalar como app e usar o service worker:
+Requer Node.js 20 ou mais novo.
 
 ```bash
-python3 -m http.server 8080   # http://localhost:8080
-npm test                      # Node >= 20, sem dependências
+npm install
+npm run dev       # desenvolvimento em http://localhost:5173
+npm test          # testes (Vitest + Testing Library)
+npm run build     # gera o site em dist/
+npm run preview   # serve o build, com o service worker, em http://localhost:4173
 ```
 
 ## Recursos
 
-- **Repertório** — cantores e músicas com preenchimento automático (foto, gênero, tom,
-  letra e vídeos) em capas no estilo "discoteca": fileira de cantores para filtrar,
-  pílulas de revisão e gênero, busca e ordenação. Os cadastros abrem
-  em tela cheia, "no holofote": você escreve o nome como ele vai aparecer e vê os dados
-  chegarem.
-- **Ficha da música** — trechos marcados A/B/C, letra, mini player de vídeos, círculo das
-  quintas com o tom e o relativo, atividade e ações rápidas.
-- **Ensaios** — revisões SM-2, avaliação `0`–`5` por trecho (também por teclado),
-  progresso da sessão, círculo das quintas e letra consultável.
-- **Setlists** — cada show é um ingresso; a ordem do show usa as músicas do repertório:
-  escolha já no cadastro, toque em "Pôr no show" ou arraste para reordenar.
-- **Geral** — paleta `Ctrl/⌘ + K`, drawers, ícones SVG próprios, backup/importação JSON
-  e importação de CSV (`música,cantor`) em Ajustes, dados de teste, sincronização entre
-  abas e acessibilidade por teclado.
+- **Hoje** — a música mais frágil no holofote, a fila do dia, números do repertório e a onda
+  de atividade dos últimos dias.
+- **Repertório** — capas no estilo discoteca com a foto do cantor, fileira de cantores para
+  filtrar, pílulas de revisão e gênero, busca (inclusive na letra) e ordenação; aba Cantores.
+- **Cadastros no holofote** — música, cantor e setlist em tela cheia: o nome é escrito como vai
+  aparecer e a busca automática preenche tom, duração, gênero, letra, foto e biografia. O tom
+  estimado mostra a origem e a confiança (alta, média ou baixa), com atalho para corrigir.
+- **Setlists** — cada show é um ingresso; toque nas músicas para pô-las na ordem e reordene
+  arrastando pela alça (toque ou mouse) ou com ↑ e ↓ no teclado.
+- **Ensaios** — revisões SM-2, nota de 0 a 5 por trecho (também pelo teclado), círculo das
+  quintas com o tom e a relativa, letra recolhida para não virar consulta e resultado com os
+  trechos que precisam de atenção.
+- **Ficha da música** — capa, trechos com nível de confiança, letra, vídeos do YouTube e agenda.
+- **Geral** — paleta de comandos (`Ctrl/⌘ + K`), endereços próprios por tela (o botão Voltar
+  funciona), "Desfazer" depois de excluir, aviso de versão nova com botão "Atualizar", backup e
+  importação JSON, importação de CSV (`música,cantor`) e sincronização entre abas.
 
 ## Estrutura
 
 ```
-index.html            SPA, sprite de ícones, drawer, paleta e toast
-css/styles.css        Tokens visuais, temas e layout responsivo
-js/storage.js         Persistência, sanitização e migração
-js/csv.js             Leitura do CSV "música,cantor"
-js/spaced-repetition.js  SM-2, agendamento e domínio
-js/app.js             Telas e interações
-js/*.js               HTTP, fotos, tom, letra e YouTube
-fonts/                Instrument Serif e Instrument Sans (woff2, OFL)
-icons/                Ícone do app (clave de sol) e PNGs do PWA
-sw.js                 Cache do app shell
-tests/                Testes com node:test
+index.html                Entrada do Vite (tema aplicado antes da primeira pintura)
+src/main.jsx              Monta o app
+src/App.jsx               Casca: rotas, cabeçalho, paleta, atalhos e janelas
+src/views/                Telas (Hoje, Repertório, Setlists, Ensaios, Ficha, Método, Ajustes)
+src/forms/                Cadastros no holofote (música, cantor, setlist) e vídeos
+src/components/           Peças compartilhadas (ícones, capas, lista reordenável, modais…)
+src/state/                Estado e ações (store), avisos, rotas, tema e atualização
+src/lib/                  Domínio sem React: SM-2, validação, IndexedDB, CSV, HTTP e buscas
+src/styles/               CSS em uma camada só: tokens, base, casca, telas e cadastros
+src/assets/fonts/         Instrument Serif e Instrument Sans (woff2, OFL)
+src/sw-template.js        Modelo do service worker (o build gera dist/sw.js)
+scripts/precache-plugin.js  Lista os arquivos do build para o cache offline
+public/                   Ícones (aba e app instalado) e manifesto do PWA
+tests/                    Testes de domínio e de interface
 ```
+
+## Publicação
+
+Cada push na `main` roda os testes, gera o site e publica no GitHub Pages pelo workflow
+`.github/workflows/ci.yml`. No repositório, **Settings → Pages → Source** precisa estar em
+**GitHub Actions**. Pull requests só rodam testes e build.
+
+O service worker é gerado a cada build com a lista de arquivos e uma versão própria; quando há
+uma publicação nova, o app mostra "Nova versão disponível" em vez de trocar o código sozinho.
+
+## Dados
+
+Os dados ficam no **IndexedDB** do navegador (espaço bem maior que o antigo localStorage, que
+enchia com as fotos). Na primeira abertura desta versão, os dados salvos pela versão anterior
+são migrados automaticamente. Exporte um backup em **Ajustes** para levar o repertório a outro
+aparelho.
 
 ## Identidade
 
-Direção visual "Palco": sala escura com holofote quente no topo e uma música por vez em destaque.
-O tema claro ("matinê") usa a mesma estrutura sobre papel quente. Títulos em Instrument
-Serif (itálico no holofote), interface em Instrument Sans — fontes locais em `fonts/`
-(licença OFL), cacheadas pelo service worker. Navegação em pílula de vidro com destaque
-que desliza até a aba ativa.
+Direção visual "Palco": sala escura com holofote quente e uma música por vez em destaque;
+"discoteca" no repertório, com capas e a foto de cada cantor. Títulos em Instrument Serif
+(itálico no holofote), interface em Instrument Sans. Ícones próprios: nas abas, uma parte "de
+luz" em laranja acende na aba ativa (holofote, vinil, ingresso e metrônomo); o ícone do app é a
+clave de sol sob o holofote.
 
 Movimento segue [emilkowalski/skills](https://github.com/emilkowalski/skills): toque responde
-com `scale(.97)`, curvas `ease-out` fortes, UI abaixo de 300 ms; a entrada coreografada do
-holofote roda só na primeira visita da sessão; paleta e atalhos de teclado não animam.
-Tudo em `transform`/`opacity` e respeitando `prefers-reduced-motion`.
+com `scale(.97)`, curvas `ease-out` fortes e interface abaixo de 300 ms; a entrada do holofote
+roda só na primeira visita da sessão; paleta e atalhos de teclado não animam; hover só com
+ponteiro fino; tudo em `transform`/`opacity`, respeitando `prefers-reduced-motion`.
 
 ## Método
 
-Repetição espaçada (Ebbinghaus), efeito do teste (Roediger & Karpicke) e prática
-deliberada (Ericsson). Cada música tem um cartão SM-2: a nota ajusta o fator de
-facilidade e o intervalo da próxima revisão; trechos com nota baixa viram foco da
-sessão seguinte. O domínio é um indicador derivado, não uma medida absoluta.
-
-## Testes
-
-```bash
-npm test
-```
-
-Suíte com `node:test` cobrindo sanitização, migração, HTTP, datas e SM-2. O CI roda a
-suíte a cada push/PR.
-
-## Próximos passos
-
-- Agendamento independente por trecho e lembretes de revisão.
-- Sincronização entre dispositivos.
-- Cifras/partituras.
-- Estatísticas preditivas e treino de ouvido.
+Repetição espaçada (Ebbinghaus), efeito do teste (Roediger & Karpicke) e prática deliberada
+(Ericsson). Cada música tem um cartão SM-2: a nota ajusta o fator de facilidade e o intervalo
+da próxima revisão; trechos com nota baixa viram foco do ensaio seguinte. O domínio é um
+indicador derivado, não uma medida absoluta. Detalhes na tela **Como funciona**.

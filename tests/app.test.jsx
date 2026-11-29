@@ -1,0 +1,117 @@
+import { test, beforeEach, afterEach, vi } from 'vitest';
+import assert from 'node:assert/strict';
+import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
+import App from '../src/App.jsx';
+import { defaultState } from '../src/lib/sanitize.js';
+import { newCard, todayIndex } from '../src/lib/srs.js';
+
+function sampleState() {
+  const s = defaultState();
+  s.singers.push({ id: 'sg1', name: 'Djavan', genre: 'MPB', notes: '', photo: null, photoUrl: null, photoSource: null, photoMissing: true, photoPending: false, photoUpdatedAt: null });
+  const song = (id, title, extra = {}) => ({
+    id, title, singerId: 'sg1', genre: 'MPB', difficulty: 2, duration: 4.5, key: 'Cm', keyName: 'Dó menor', keySource: 'Teste',
+    keyConfidence: null, keyMatch: '', lyrics: 'linha', lyricsSource: '', lyricsMatch: '', notes: '', sections: [], youtubeVideos: [],
+    youtubeSearchUrl: '', createdAt: '2026-11-01T10:00:00.000Z', card: newCard(id), keyPending: false, lyricsPending: false, ...extra
+  });
+  s.songs.push(
+    song('m1', 'Cigano', { sections: [{ id: 'sA', name: 'Refrão', confidence: 1 }, { id: 'sB', name: 'Verso 1', confidence: 3 }] }),
+    song('m2', 'Azul', { card: { ...newCard('m2'), due: todayIndex() + 10, interval: 10 } }),
+    song('m3', 'Oceano')
+  );
+  s.setlists.push({ id: 'l1', name: 'Show de sexta', songIds: ['m1', 'm2', 'm3'], createdAt: '2026-11-02T10:00:00.000Z' });
+  return s;
+}
+
+async function go(hash) {
+  await act(async () => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = '#/';
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+test('Hoje mostra o trecho mais frágil no holofote e a fila', async () => {
+  render(<App initialState={sampleState()} />);
+  assert.ok(await screen.findByRole('heading', { name: 'Cigano', level: 2 }));
+  assert.ok(screen.getAllByText('Trecho A · Refrão').length >= 1);
+  assert.ok(screen.getByRole('button', { name: /Nova música/ }));
+});
+
+test('excluir música no repertório oferece desfazer', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/repertorio');
+  assert.ok(await screen.findByRole('button', { name: 'Abrir ficha de Azul' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir Azul' }));
+  assert.equal(screen.queryByRole('button', { name: 'Abrir ficha de Azul' }), null);
+  fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+  assert.ok(screen.getByRole('button', { name: 'Abrir ficha de Azul' }));
+});
+
+test('filtro "Para revisar" e busca pela letra funcionam juntos', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/repertorio');
+  fireEvent.click(await screen.findByRole('button', { name: /Para revisar/ }));
+  assert.equal(screen.queryByRole('button', { name: 'Abrir ficha de Azul' }), null);
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar música' }), { target: { value: 'ocea' } });
+  assert.ok(screen.getByRole('button', { name: 'Abrir ficha de Oceano' }));
+  assert.equal(screen.queryByRole('button', { name: 'Abrir ficha de Cigano' }), null);
+});
+
+test('setlist reordena pelo teclado e a busca do "Pôr no show" não quebra', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/setlists/l1');
+  await screen.findByRole('button', { name: /Mover Cigano/ });
+  const order = () => Array.from(document.querySelectorAll('.show-title strong')).map((el) => el.textContent);
+  assert.deepEqual(order(), ['Cigano', 'Azul', 'Oceano']);
+  fireEvent.keyDown(screen.getByRole('button', { name: /Mover Cigano/ }), { key: 'ArrowDown' });
+  assert.deepEqual(order(), ['Azul', 'Cigano', 'Oceano']);
+  fireEvent.change(screen.getByRole('searchbox', { name: /Buscar música para pôr no show/ }), { target: { value: 'x' } });
+  assert.ok(screen.getByText(/Nada com essa busca|Todo o repertório/));
+});
+
+test('ensaio: notas pelo teclado, conclusão e resultado', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/ensaios/m1');
+  assert.ok(await screen.findByText('Cante sem olhar a letra'));
+  fireEvent.keyDown(document.body, { key: '4' });
+  fireEvent.keyDown(document.body, { key: '5' });
+  const pressed = Array.from(document.querySelectorAll('.rating-btn[aria-pressed="true"]')).map((b) => b.dataset.q);
+  assert.deepEqual(pressed, ['4', '5']);
+  fireEvent.click(screen.getByRole('button', { name: /Concluir ensaio/ }));
+  assert.ok(await screen.findByRole('heading', { name: 'Memória consolidada.' }));
+});
+
+test('cadastro de música recusa tom inválido e salva o válido', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/repertorio');
+  fireEvent.click(await screen.findByRole('button', { name: /^Música$/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Nova música' });
+  fireEvent.change(within(dialog).getByLabelText('Nome da música'), { target: { value: 'Flor de Lis' } });
+  const keyInput = dialog.querySelector('.spot-fact input');
+  fireEvent.change(keyInput, { target: { value: 'H#' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Pôr no repertório' }));
+  assert.ok(screen.getByText(/Tom inválido/));
+  fireEvent.change(keyInput, { target: { value: 'A' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Pôr no repertório' }));
+  assert.ok(await screen.findByRole('button', { name: 'Abrir ficha de Flor de Lis' }));
+});
+
+test('paleta abre com Ctrl+K e navega para a música', async () => {
+  render(<App initialState={sampleState()} />);
+  await screen.findByRole('heading', { name: 'Cigano', level: 2 });
+  fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+  const dialog = await screen.findByRole('dialog', { name: 'Comandos e busca' });
+  const input = within(dialog).getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'oceano' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')); });
+  assert.match(window.location.hash, /#\/musica\/m3/);
+});

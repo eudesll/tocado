@@ -1,0 +1,194 @@
+/* =========================================================================
+ * App.jsx — Casca do Tocadô: rotas, cabeçalho, paleta, atalhos e janelas.
+ * ========================================================================= */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StoreProvider, useStore } from './state/store.jsx';
+import { ToastProvider, useToast } from './state/toast.jsx';
+import { ModalProvider, useModal } from './components/Modal.jsx';
+import { useRoute, navigate, VIEWS } from './state/router.js';
+import { useTheme } from './state/theme.js';
+import { useAppUpdate } from './state/updates.js';
+import { Header } from './components/Header.jsx';
+import { Palette } from './components/Palette.jsx';
+import { Icon } from './components/Icon.jsx';
+import { Dashboard } from './views/Dashboard.jsx';
+import { Repertoire } from './views/Repertoire.jsx';
+import { Setlists } from './views/Setlists.jsx';
+import { Practice } from './views/Practice.jsx';
+import { SongDetail } from './views/SongDetail.jsx';
+import { Method } from './views/Method.jsx';
+import { Settings, exportBackup } from './views/Settings.jsx';
+import { SongForm } from './forms/SongForm.jsx';
+import { SingerForm } from './forms/SingerForm.jsx';
+import { SetlistForm } from './forms/SetlistForm.jsx';
+import { VideosForm } from './forms/VideosForm.jsx';
+import { dueSongs } from './state/selectors.js';
+import { todayLabel } from './lib/format.js';
+
+const INITIAL_UI = {
+  repTab: 'songs',
+  search: '',
+  songFilters: { singer: '', genre: '', dueOnly: false, sort: 'title', dir: 'asc' },
+  setlistSearch: '',
+  practiceSearch: ''
+};
+
+function Shell() {
+  const { state } = useStore();
+  const modal = useModal();
+  const toast = useToast();
+  const route = useRoute();
+  const [theme, toggleTheme] = useTheme();
+  const update = useAppUpdate();
+  const [ui, setUi] = useState(INITIAL_UI);
+  const [palette, setPalette] = useState(false);
+  const mainRef = useRef(null);
+
+  const openSongForm = useCallback((song) => modal.open(<SongForm song={song || null} />), [modal]);
+  const openSingerForm = useCallback((singer, autoSearch) => modal.open(<SingerForm singer={singer || null} autoSearch={autoSearch} />), [modal]);
+  const openSetlistForm = useCallback((setlist) => modal.open(<SetlistForm setlist={setlist || null} />), [modal]);
+  const openVideos = useCallback((songId) => modal.open(<VideosForm songId={songId} />), [modal]);
+
+  // Troca de tela: volta ao topo e leva o foco ao título (leitores de tela).
+  useEffect(() => {
+    modal.close();
+    window.scrollTo(0, 0);
+    const t = setTimeout(() => {
+      const target = mainRef.current && (mainRef.current.querySelector('[data-autofocus]') || mainRef.current.querySelector('h1'));
+      if (target) target.focus({ preventScroll: true });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [route.view, route.param]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ctrl/⌘ + K abre a paleta de qualquer lugar.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Dicas: a primeira espera um instante; as seguintes abrem na hora.
+  useEffect(() => {
+    let count = 0;
+    const over = (e) => {
+      const tip = e.target.closest && e.target.closest('.tip');
+      if (!tip || (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tip') === tip)) return;
+      count++;
+      document.body.classList.add('tip-active');
+    };
+    const out = (e) => {
+      const tip = e.target.closest && e.target.closest('.tip');
+      if (!tip || (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tip') === tip)) return;
+      count = Math.max(0, count - 1);
+      if (!count) document.body.classList.remove('tip-active');
+    };
+    document.addEventListener('pointerover', over);
+    document.addEventListener('pointerout', out);
+    return () => { document.removeEventListener('pointerover', over); document.removeEventListener('pointerout', out); };
+  }, []);
+
+  const commands = useMemo(() => {
+    const go = (view, param) => () => navigate(view, param);
+    const list = [
+      { group: 'Ir para', icon: 'today', label: 'Hoje', hint: 'visão geral', run: go('dashboard') },
+      { group: 'Ir para', icon: 'library', label: 'Repertório', hint: 'músicas e cantores', run: go('songs') },
+      { group: 'Ir para', icon: 'setlists', label: 'Setlists', hint: 'ordem do show', run: go('setlists') },
+      { group: 'Ir para', icon: 'practice', label: 'Ensaios', hint: 'revisões espaçadas', run: go('practice') },
+      { group: 'Ir para', icon: 'settings', label: 'Ajustes', hint: 'backup e dados', run: go('data') },
+      { group: 'Ações', icon: 'plus', label: 'Nova música', hint: 'cadastrar', run: () => openSongForm(null) },
+      { group: 'Ações', icon: 'mic', label: 'Novo cantor', hint: 'cadastrar', run: () => openSingerForm(null) },
+      { group: 'Ações', icon: 'setlists', label: 'Novo setlist', hint: 'cadastrar', run: () => openSetlistForm(null) },
+      { group: 'Ações', icon: theme === 'dark' ? 'sun' : 'moon', label: 'Alternar tema claro/escuro', hint: 'aparência', run: toggleTheme },
+      { group: 'Ações', icon: 'download', label: 'Exportar backup JSON', hint: 'dados', run: () => { exportBackup(state); toast.show('Backup exportado.'); } }
+    ];
+    state.songs.forEach((s) => list.push({ group: 'Músicas', icon: 'music', label: s.title, hint: s.key || 'abrir ficha', run: go('song', s.id) }));
+    state.singers.forEach((sg) => list.push({
+      group: 'Cantores', icon: 'mic', label: sg.name, hint: 'ver músicas',
+      run: () => { setUi((u) => ({ ...u, repTab: 'songs', search: '', songFilters: { ...u.songFilters, singer: sg.id, genre: '', dueOnly: false } })); navigate('songs'); }
+    }));
+    return list;
+  }, [state, theme, toggleTheme, openSongForm, openSingerForm, openSetlistForm, toast]);
+
+  const view = route.view;
+  const meta = VIEWS[view];
+  const due = dueSongs(state).length;
+  const headHidden = view === 'dashboard' || view === 'song' || (view === 'practice' && route.param);
+
+  let pageActions = null;
+  if (view === 'songs') {
+    pageActions = (<>
+      <button type="button" className="btn btn-line" onClick={() => openSingerForm(null)}><Icon name="mic" /> Cantor</button>
+      <button type="button" className="btn btn-primary" onClick={() => openSongForm(null)}><Icon name="plus" /> Música</button>
+    </>);
+  } else if (view === 'setlists') {
+    pageActions = <button type="button" className="btn btn-primary" onClick={() => openSetlistForm(null)}><Icon name="plus" /> Novo setlist</button>;
+  } else if (view === 'practice' && !route.param) {
+    pageActions = <a className="btn btn-line" href="#/metodo"><Icon name="info" /> Como funciona</a>;
+  }
+
+  let content;
+  switch (view) {
+    case 'songs': content = <Repertoire ui={ui} setUi={setUi} openSongForm={openSongForm} openSingerForm={openSingerForm} openVideos={openVideos} />; break;
+    case 'setlists': content = <Setlists activeId={route.param} ui={ui} setUi={setUi} openSetlistForm={openSetlistForm} />; break;
+    case 'practice': content = <Practice songId={route.param} search={ui.practiceSearch} setSearch={(v) => setUi((u) => ({ ...u, practiceSearch: v }))} onAddSong={() => openSongForm(null)} />; break;
+    case 'song': content = <SongDetail songId={route.param} openSongForm={openSongForm} openVideos={openVideos} />; break;
+    case 'method': content = <Method />; break;
+    case 'data': content = <Settings />; break;
+    default: content = <Dashboard onAddSong={() => openSongForm(null)} />;
+  }
+
+  return (
+    <>
+      <a className="skip-link" href="#conteudo" onClick={(e) => { e.preventDefault(); mainRef.current && mainRef.current.focus(); }}>Pular para o conteúdo</a>
+      <div className="app">
+        <Header view={view} dueCount={due} theme={theme} onToggleTheme={toggleTheme} onOpenPalette={() => setPalette(true)} />
+        <main className="main" id="conteudo" ref={mainRef} tabIndex={-1}>
+          <div className={'page-head' + (headHidden ? ' sr-only' : '')}>
+            <div>
+              {view === 'dashboard' && <p className="eyebrow eyebrow-accent">{todayLabel()}</p>}
+              <h1 tabIndex={-1}>{meta.title}</h1>
+              <p className="page-sub">{meta.sub}</p>
+            </div>
+            {pageActions && <div className="page-actions">{pageActions}</div>}
+          </div>
+          {content}
+        </main>
+      </div>
+      {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
+      {update.available && (
+        <div className="update-banner" role="status">
+          <Icon name="spark" />
+          <span>Nova versão do Tocadô disponível.</span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={update.apply}>Atualizar</button>
+          <button type="button" className="icon-btn" aria-label="Agora não" onClick={update.dismiss}><Icon name="close" /></button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Loading() {
+  return <div className="boot" role="status" aria-live="polite"><span className="boot-mark" aria-hidden="true" />Abrindo o repertório…</div>;
+}
+
+function Gate() {
+  const { state } = useStore();
+  return state ? <Shell /> : <Loading />;
+}
+
+export default function App({ initialState }) {
+  return (
+    <ToastProvider>
+      <StoreProvider initialState={initialState}>
+        <ModalProvider>
+          <Gate />
+        </ModalProvider>
+      </StoreProvider>
+    </ToastProvider>
+  );
+}

@@ -1,0 +1,6 @@
+/* Folha de estilos do Tocadô — uma camada só, organizada por área. */
+@import './tokens.css';
+@import './base.css';
+@import './shell.css';
+@import './views.css';
+@import './forms.css';

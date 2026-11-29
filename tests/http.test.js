@@ -1,17 +1,19 @@
-'use strict';
+import { test, vi, afterEach } from 'vitest';
+import assert from 'node:assert/strict';
+import * as Net from '../src/lib/http.js';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { loadScript } = require('./helpers');
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Net.clearCache();
+});
 
 test('getJson deduplica chamadas simultâneas e usa cache', async () => {
   let calls = 0;
   let resolveFetch;
-  const fetch = () => {
+  vi.stubGlobal('fetch', () => {
     calls++;
     return new Promise((resolve) => { resolveFetch = resolve; });
-  };
-  const { Net } = loadScript('js/http.js', { fetch });
+  });
   const url = 'https://api.exemplo.com/dados';
 
   const first = Net.getJson(url, { timeout: 1000 });
@@ -35,28 +37,21 @@ test('getJson deduplica chamadas simultâneas e usa cache', async () => {
 });
 
 test('getJson rejeita respostas HTTP de erro', async () => {
-  const fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
-  const { Net } = loadScript('js/http.js', { fetch });
+  vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, json: async () => ({}) }));
   await assert.rejects(Net.getJson('https://api.exemplo.com/erro'), /HTTP 404/);
 });
 
 test('request aborta e rejeita por timeout', async () => {
-  const fetch = () => new Promise(() => {});
-  const { Net } = loadScript('js/http.js', { fetch });
-  await assert.rejects(
-    Net.request('https://api.exemplo.com/lento', { timeout: 20 }),
-    /Tempo esgotado/
-  );
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
+  await assert.rejects(Net.request('https://api.exemplo.com/lento', { timeout: 20 }), /Tempo esgotado/);
 });
 
 test('withTimeout devolve fallback sem rejeitar', async () => {
-  const { Net } = loadScript('js/http.js', { fetch: async () => ({ ok: true }) });
   const value = await Net.withTimeout(new Promise(() => {}), 20, 'fallback');
   assert.equal(value, 'fallback');
 });
 
 test('withTimeout preserva resolução e rejeição da promessa original', async () => {
-  const { Net } = loadScript('js/http.js', { fetch: async () => ({ ok: true }) });
   assert.equal(await Net.withTimeout(Promise.resolve('ok'), 100, 'x'), 'ok');
   await assert.rejects(Net.withTimeout(Promise.reject(new Error('falha')), 100, 'x'), /falha/);
 });
