@@ -45,20 +45,65 @@ export function setlistSongs(state, setlist) {
 
 export const setlistMinutes = (songs) => Math.round(songs.reduce((sum, s) => sum + (Number(s.duration) || 0), 0));
 
-/** Trechos mais frágeis do repertório, no máximo um por música. */
+/**
+ * Situação de um trecho: a última nota (confiança 1–5), a chance de sair bem
+ * hoje pelo agendamento próprio dele e se o ensaio do trecho já venceu.
+ */
+export function sectionStatus(section, day) {
+  let confidence = Number(section && section.confidence);
+  if (!Number.isFinite(confidence)) confidence = 3;
+  const card = section && section.card;
+  const practiced = !!(card && card.reps);
+  return {
+    confidence,
+    practiced,
+    r: practiced ? SRS.currentRetrievability(card, day) : null,
+    due: practiced ? SRS.isDue(card, day) : false,
+    card: practiced ? card : null
+  };
+}
+
+/** Peso do trecho na fila: menor = mais fraco = vem antes. */
+function weakness(st) {
+  // Nota da última vez manda; depois, a chance de sair bem hoje.
+  // Trecho nunca ensaiado sozinho fica no meio (chance desconhecida).
+  return st.confidence * 10 + (st.r == null ? 9.5 : st.r * 10);
+}
+
+/**
+ * Fila de trechos para reforçar, do mais fraco para o mais firme: os que
+ * saíram mal na última vez e os que o agendamento do trecho já venceu —
+ * mesmo que a música inteira não esteja pendente.
+ */
+export function sectionQueue(state, limit, day) {
+  const today = typeof day === 'number' ? day : SRS.todayIndex();
+  const items = [];
+  state.songs.forEach((song) => {
+    (song.sections || []).forEach((section, i) => {
+      if (!section || !section.name) return;
+      const st = sectionStatus(section, today);
+      if (st.confidence > 2 && !st.due) return;
+      items.push({ song, section, mark: markLetter(i), ...st, score: weakness(st) });
+    });
+  });
+  items.sort((a, b) => a.score - b.score || a.song.title.localeCompare(b.song.title, 'pt-BR'));
+  return typeof limit === 'number' ? items.slice(0, limit) : items;
+}
+
+/** Trechos mais frágeis do repertório para a tela Hoje, no máximo um por música. */
 export function weakestUnits(state, limit) {
+  const today = SRS.todayIndex();
   let units = [];
   state.songs.forEach((song) => {
     const card = cardOf(song);
     (song.sections || []).forEach((u, i) => {
       if (!u || !u.name) return;
-      let conf = Number(u.confidence);
-      if (!Number.isFinite(conf)) conf = 3;
-      if (conf > 3) return;
-      units.push({ song, card, section: u, confidence: conf, mastery: SRS.mastery(card), mark: markLetter(i) });
+      const st = sectionStatus(u, today);
+      if (st.confidence > 3 && !st.due) return;
+      units.push({ song, card, section: u, confidence: st.confidence, score: weakness(st), mastery: SRS.mastery(card), mark: markLetter(i) });
     });
   });
-  units.sort((a, b) => a.confidence - b.confidence || a.mastery - b.mastery);
+  units.sort((a, b) => a.score - b.score || a.mastery - b.mastery);
   const seen = new Set();
   units = units.filter((u) => (seen.has(u.song.id) ? false : (seen.add(u.song.id), true)));
   if (!units.length) {

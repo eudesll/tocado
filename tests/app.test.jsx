@@ -100,6 +100,46 @@ test('afinador aparece no ensaio e explica quando não há áudio', async () => 
   assert.ok(screen.getByText('441 Hz'));
 });
 
+test('ensaio de um trecho só não mexe na data da música', async () => {
+  const state = sampleState();
+  render(<App initialState={state} />);
+  await go('#/ensaios');
+  assert.ok(await screen.findByText('Trechos para reforçar'));
+  fireEvent.click(screen.getByRole('link', { name: /Ensaiar o trecho Refrão de Cigano/ }));
+  await go('#/ensaios/m1/sA');
+  assert.ok(await screen.findByText('Refrão', { selector: '.eyebrow b' }));
+  // Só um trecho para avaliar.
+  assert.equal(document.querySelectorAll('.unit').length, 1);
+  fireEvent.keyDown(document.body, { key: '3' });
+  fireEvent.click(screen.getByRole('button', { name: /Concluir ensaio/ }));
+  assert.ok(await screen.findByRole('heading', { name: 'Bom trabalho.' }));
+  assert.ok(screen.getByText(/a data da música inteira não mudou/));
+  // A música continua pendente para hoje; o trecho ganhou agenda própria.
+  await go('#/musica/m1');
+  const part = await screen.findByRole('link', { name: /Ensaiar só o trecho Refrão/ });
+  assert.match(part.textContent, /próximo do trecho/);
+});
+
+test('ensaio completo começa pelo trecho mais fraco e a letra vai verso a verso', async () => {
+  const state = sampleState();
+  state.songs[0].lyrics = 'Primeiro verso\nSegundo verso\n\nTerceiro verso';
+  render(<App initialState={state} />);
+  await go('#/ensaios/m1');
+  await screen.findByText('Pratique trecho a trecho');
+  // O Refrão (nota 1 da última vez) vem destacado antes do Verso 1.
+  assert.match(document.querySelector('.unit.active h3').textContent, /Refrão/);
+  fireEvent.click(screen.getByText(/Ver letra/));
+  const stage = document.querySelector('.verse-stage');
+  assert.equal(stage.querySelector('.verse-cur').textContent, 'Primeiro verso');
+  fireEvent.click(stage);
+  assert.equal(stage.querySelector('.verse-cur').textContent, 'Segundo verso');
+  fireEvent.keyDown(stage, { key: 'ArrowRight' });
+  assert.equal(document.querySelector('.verse-cur').textContent, 'Terceiro verso');
+  assert.match(document.querySelector('.verse-count').textContent, /estrofe 2/);
+  fireEvent.click(screen.getByRole('button', { name: 'Inteira' }));
+  assert.ok(document.querySelector('.lyrics-guide pre.lyrics'));
+});
+
 test('cadastro de música recusa tom inválido e salva o válido', async () => {
   render(<App initialState={sampleState()} />);
   await go('#/repertorio');

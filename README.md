@@ -31,8 +31,11 @@ npm run preview   # serve o build, com o service worker, em http://localhost:417
   arrastando pela alça (toque ou mouse) ou com ↑ e ↓ no teclado.
 - **Ensaios** — agendamento com FSRS-6, nota de 1 a 4 por trecho (não saiu, com tropeços,
   saiu bem, fluente; também pelo teclado), afinador pelo microfone com Lá de referência,
-  círculo das quintas com o tom e a relativa, letra à mão e resultado com os trechos que
-  precisam de atenção.
+  círculo das quintas com o tom e a relativa, letra verso a verso para acompanhar e
+  resultado com os trechos que precisam de atenção.
+- **Trechos** — cada trecho tem o próprio agendamento FSRS. A fila "Trechos para reforçar"
+  põe os mais fracos primeiro, mesmo com a música em dia, e dá para ensaiar um trecho só
+  (`#/ensaios/MÚSICA/TRECHO`) sem mudar a data da música inteira.
 - **Ficha da música** — capa, trechos com nível de confiança, letra, vídeos do YouTube e agenda.
 - **Geral** — paleta de comandos (`Ctrl/⌘ + K`), endereços próprios por tela (o botão Voltar
   funciona), "Desfazer" depois de excluir, aviso de versão nova com botão "Atualizar", backup e

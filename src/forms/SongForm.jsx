@@ -192,7 +192,7 @@ export function SongForm({ song }) {
       genre: genre.trim(),
       difficulty: Number(difficulty) || 1,
       duration: parseDuration(duration),
-      sections: sections.filter((s) => String(s.name || '').trim()).map((s) => ({ id: s.id, name: s.name.trim(), confidence: Math.max(1, Math.min(5, Number(s.confidence) || 3)) })),
+      sections: sections.filter((s) => String(s.name || '').trim()).map((s) => ({ ...(s.card ? { card: s.card } : {}), id: s.id, name: s.name.trim(), confidence: Math.max(1, Math.min(5, Number(s.confidence) || 3)) })),
       key: k,
       keyName: k ? (!keyEdited && keyInfo.keyName) || keyDisplayName(k) : '',
       keySource: k ? (keyEdited ? 'Informado por você' : keyInfo.keySource || 'Informado por você') : '',

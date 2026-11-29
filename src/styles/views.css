@@ -380,3 +380,44 @@
 @media (prefers-reduced-motion: reduce) {
   .tuner-needle { transition: opacity 150ms ease; }
 }
+
+/* ---------- Trechos como atalho de ensaio ---------- */
+.part-go { color: var(--text); text-decoration: none; transition: transform var(--press) var(--ease-out), box-shadow 150ms ease; }
+.part-go:active { transform: scale(.97); }
+.part-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.part-go > .icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--muted); }
+.part-body { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.part-body .part-name { flex: none; }
+.part-meta { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.part.weak .part-meta { color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+.parts-queue { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 10px; }
+@media (hover: hover) and (pointer: fine) {
+  .part-go:hover { box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .part-go.weak:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+  .part-go:hover > .icon { color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .part-go:active { transform: none; }
+}
+
+/* ---------- Letra verso a verso (ensaio) ---------- */
+.lyrics-guide { margin-top: 14px; }
+.lyrics-guide-modes { display: flex; gap: 6px; margin-bottom: 12px; }
+.verse-stage {
+  display: grid; gap: 8px; padding: 22px 22px 20px; border-radius: var(--radius-lg); cursor: pointer;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; user-select: none;
+}
+.verse-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.verse { margin: 0; font-family: var(--font-display); overflow-wrap: anywhere; }
+.verse-prev, .verse-next { min-height: 1.3em; font-size: 17px; line-height: 1.3; color: var(--muted); }
+.verse-prev { opacity: .55; }
+.verse-cur { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.15; color: var(--text); animation: verse-in 160ms var(--ease-out) both; }
+@keyframes verse-in { from { opacity: 0; transform: translateY(4px); } }
+.verse-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.verse-nav .btn { min-width: 44px; justify-content: center; }
+.verse-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.verse-count b { color: var(--text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .verse-cur { animation: fade-only 120ms ease both; }
+}

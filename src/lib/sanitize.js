@@ -93,7 +93,11 @@ function sanitizeSections(list) {
     if (!raw || typeof raw !== 'object') return;
     const name = text(raw.name, 200).trim();
     if (!name) return;
-    out.push({ id: uniqueId(raw.id, 'section', used), name, confidence: integer(raw.confidence, 1, 5, 3) });
+    const section = { id: uniqueId(raw.id, 'section', used), name, confidence: integer(raw.confidence, 1, 5, 3) };
+    // Agendamento próprio do trecho (FSRS), criado no primeiro ensaio dele.
+    const card = sanitizeCard(raw.card);
+    if (card) section.card = card;
+    out.push(section);
   });
   return out;
 }
@@ -229,6 +233,9 @@ function sanitizeSession(raw) {
     id: validId(raw.id) ? String(raw.id) : generateId('session'),
     songId: text(raw.songId, 100) || null,
     songTitle: text(raw.songTitle, 300),
+    // Ensaio de um trecho só: a música inteira não foi reagendada.
+    sectionId: text(raw.sectionId, 100) || null,
+    sectionName: text(raw.sectionName, 200),
     day: integer(raw.day, 0, 1000000, 0),
     date: isoDate(raw.date) || nowIso(),
     grade: legacy ? SRS.gradeFromSm2(Math.round(decimal(raw.avgQuality != null ? raw.avgQuality : raw.quality, 0, 5, 3))) : integer(raw.grade, 1, 4, 3),

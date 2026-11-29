@@ -1,7 +1,7 @@
 /* Dashboard.jsx — Hoje: a música da vez no holofote, a fila e o ritmo. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
-import { navigate } from '../state/router.js';
+import { navigate, hrefFor } from '../state/router.js';
 import { Icon } from '../components/Icon.jsx';
 import { MasteryRing, ActivityWave, Stats, SectionTitle } from '../components/ui.jsx';
 import { weakestUnits, dueSongs, avgMastery, computeStreak, activityEvents, getSinger, singerName, singerPhoto, masteryOf, cardOf } from '../state/selectors.js';
@@ -83,10 +83,18 @@ export function Dashboard({ onAddSong }) {
               <Spot unit={units[shownIndex]} index={shownIndex} total={units.length} />
             </div>
             <div className="spot-cta">
-              <a className="btn btn-primary btn-go" href={'#/ensaios/' + encodeURIComponent(units[current].song.id)}>
-                <Icon name="play" /> Começar ensaio <small>{minutes} min</small>
-              </a>
-              <a className="btn btn-line btn-lg" href="#/ensaios">Ver todos os ensaios</a>
+              {units[current].section ? (
+                <a className="btn btn-primary btn-go" href={hrefFor('practice', units[current].song.id, units[current].section.id)}>
+                  <Icon name="play" /> Ensaiar o trecho {units[current].mark}
+                </a>
+              ) : (
+                <a className="btn btn-primary btn-go" href={hrefFor('practice', units[current].song.id)}>
+                  <Icon name="play" /> Começar ensaio <small>{minutes} min</small>
+                </a>
+              )}
+              {units[current].section
+                ? <a className="btn btn-line btn-lg" href={hrefFor('practice', units[current].song.id)}>Música inteira</a>
+                : <a className="btn btn-line btn-lg" href="#/ensaios">Ver todos os ensaios</a>}
             </div>
           </>
         ) : state.songs.length ? (

@@ -58,7 +58,7 @@ function Shell() {
       if (target) target.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(t);
-  }, [route.view, route.param]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route.view, route.param, route.sub]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ctrl/⌘ + K abre a paleta de qualquer lugar.
   useEffect(() => {
@@ -135,7 +135,7 @@ function Shell() {
   switch (view) {
     case 'songs': content = <Repertoire ui={ui} setUi={setUi} openSongForm={openSongForm} openSingerForm={openSingerForm} openVideos={openVideos} />; break;
     case 'setlists': content = <Setlists activeId={route.param} ui={ui} setUi={setUi} openSetlistForm={openSetlistForm} />; break;
-    case 'practice': content = <Practice songId={route.param} search={ui.practiceSearch} setSearch={(v) => setUi((u) => ({ ...u, practiceSearch: v }))} onAddSong={() => openSongForm(null)} />; break;
+    case 'practice': content = <Practice songId={route.param} sectionId={route.sub} search={ui.practiceSearch} setSearch={(v) => setUi((u) => ({ ...u, practiceSearch: v }))} onAddSong={() => openSongForm(null)} />; break;
     case 'song': content = <SongDetail songId={route.param} openSongForm={openSongForm} openVideos={openVideos} />; break;
     case 'method': content = <Method />; break;
     case 'data': content = <Settings />; break;

@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { DiscHero, KeyChip, DueChip, SectionTitle, CircleOfFifths, ActivityWave, EmptyState } from '../components/ui.jsx';
-import { getSong, isDueSong, cardOf, activityEvents } from '../state/selectors.js';
+import { getSong, isDueSong, cardOf, activityEvents, sectionStatus } from '../state/selectors.js';
 import { formatDuration, dueLabel, formatDateTime } from '../lib/format.js';
 import { formatInterval, currentRetrievability } from '../lib/srs.js';
 import { keyCaption, markLetter } from '../lib/music.js';
 import { confidenceLabel } from '../lib/songKey.js';
 import * as YouTube from '../lib/youtube.js';
 import { safeUrl } from '../lib/sanitize.js';
-import { navigate } from '../state/router.js';
+import { navigate, hrefFor } from '../state/router.js';
 
 // O YouTube rejeita embeds sem Referer (erro 153); páginas file:// não enviam origem.
 const canEmbed = () => location.protocol === 'http:' || location.protocol === 'https:';
@@ -107,19 +107,24 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
 
       <div className="with-aside detail">
         <div>
-          <SectionTitle tip="As marcações A, B, C acompanham a sugestão de ensaio e a tela de avaliação.">Trechos</SectionTitle>
+          <SectionTitle tip="As marcações A, B, C acompanham a sugestão de ensaio e a tela de avaliação. Toque num trecho para ensaiar só ele.">Trechos</SectionTitle>
           {!sections.length ? (
             <p className="muted">Nenhum trecho cadastrado — o ensaio avalia a música inteira. <button type="button" className="link" onClick={() => openSongForm(song)}>Marcar trechos</button></p>
           ) : (
             <div className="parts">
               {sections.map((u, i) => {
-                const conf = Number(u.confidence) || 3;
+                const st = sectionStatus(u);
+                const conf = st.confidence;
                 return (
-                  <div key={u.id} className={'part' + (conf <= 2 ? ' weak' : '')} title={'Última avaliação: ' + CONF_WORD[conf]}>
+                  <a key={u.id} className={'part part-go' + (conf <= 2 || st.due ? ' weak' : '')} href={hrefFor('practice', song.id, u.id)}
+                    aria-label={'Ensaiar só o trecho ' + u.name + '. Última avaliação: ' + CONF_WORD[conf]}>
                     <span className="unit-mark">{markLetter(i)}</span>
-                    <span className="part-name">{u.name}</span>
-                    <span className="part-conf" aria-label={'Última avaliação: ' + CONF_WORD[conf]}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= conf ? 'on' : undefined} />)}</span>
-                  </div>
+                    <span className="part-body">
+                      <span className="part-name">{u.name}</span>
+                      <span className="part-meta">{st.card ? (st.due ? 'ensaiar o trecho hoje' : 'próximo do trecho: ' + dueLabel(st.card).toLowerCase()) : CONF_WORD[conf]}</span>
+                    </span>
+                    <span className="part-conf" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= conf ? 'on' : undefined} />)}</span>
+                  </a>
                 );
               })}
             </div>

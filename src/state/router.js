@@ -17,16 +17,17 @@ const BY_PATH = Object.fromEntries(Object.entries(VIEWS).map(([view, v]) => [v.p
 export function parseHash(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const view = BY_PATH[parts[0] || ''] || 'dashboard';
-  return { view, param: parts[1] || null };
+  // Terceiro segmento: o trecho, em #/ensaios/MÚSICA/TRECHO.
+  return { view, param: parts[1] || null, sub: parts[2] || null };
 }
 
-export function hrefFor(view, param) {
+export function hrefFor(view, param, sub) {
   const path = (VIEWS[view] || VIEWS.dashboard).path;
-  return '#/' + path + (param ? '/' + encodeURIComponent(param) : '');
+  return '#/' + path + (param ? '/' + encodeURIComponent(param) + (sub ? '/' + encodeURIComponent(sub) : '') : '');
 }
 
-export function navigate(view, param) {
-  const next = hrefFor(view, param);
+export function navigate(view, param, sub) {
+  const next = hrefFor(view, param, sub);
   if (window.location.hash !== next) window.location.hash = next;
 }
 
