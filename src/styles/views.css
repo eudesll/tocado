@@ -249,7 +249,7 @@
 .unit-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .unit-head h3 { flex: 1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.05; }
 .unit-mark { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 20px; }
-.rating-group { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.rating-group { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .rating-btn {
   display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 4px;
   border: 1px solid var(--border); border-radius: 14px; background: none; color: var(--muted);
@@ -261,7 +261,7 @@
 .rating-btn.selected { border-color: var(--success); background: var(--success); color: var(--on-success); }
 .rating-btn.selected b { color: inherit; }
 .rating-btn.selected[data-q="2"] { border-color: var(--warning); background: var(--warning); color: var(--on-warning); }
-.rating-btn.selected[data-q="0"], .rating-btn.selected[data-q="1"] { border-color: var(--danger); background: var(--danger); color: var(--on-danger); }
+.rating-btn.selected[data-q="1"] { border-color: var(--danger); background: var(--danger); color: var(--on-danger); }
 @media (hover: hover) and (pointer: fine) { .rating-btn:not(.selected):hover { border-color: var(--border-strong); color: var(--text); } }
 .lyrics-peek { margin-top: 20px; }
 .lyrics-peek summary { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
@@ -326,7 +326,7 @@
   .disc-tile-acts .icon-btn { width: 28px; height: 28px; }
   .sort-select { margin-left: 0; }
   .ticket { flex-basis: 236px; }
-  .rating-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rating-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .show-num { width: 30px; font-size: 26px; }
   .show-row .disc-art { display: none; }
   .search-field { height: 50px; }
@@ -340,4 +340,43 @@
   .queue-card, .disc-tile, .ticket, .filter-chip, .pill-tabs button, .pool-pill, .rating-btn, .artist-face, .is-sorting .sortable-item:not(.is-dragging) { transition-property: opacity, background-color, border-color, color; }
   .queue-card:active, .disc-tile:active, .ticket:active, .filter-chip:active, .pill-tabs button:active, .pool-pill:active, .rating-btn:active, .artist:active .artist-face { transform: none; }
   @media (hover: hover) and (pointer: fine) { .queue-card:hover, .disc-tile:hover, .ticket:hover { transform: none; } }
+}
+
+/* ---------- Afinador (ensaio) ---------- */
+.tuner { scroll-margin-top: 96px; }
+.tuner-face { padding: 4px 0 2px; text-align: center; }
+.tuner-note {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 64px; margin: 0;
+  font-family: var(--font-display); font-style: italic; font-size: 56px; line-height: 1.1; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tuner-note small { font-family: var(--font-ui); font-style: normal; font-size: 13px; letter-spacing: .08em; color: var(--muted); }
+.tuner-idle { color: var(--muted); }
+.tuner-meter {
+  position: relative; height: 28px; margin: 6px 4px 0; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 6%, transparent); overflow: hidden;
+}
+/* Faixa de ±5 cents: o "alvo". */
+.tuner-zone { position: absolute; top: 0; bottom: 0; left: 45%; width: 10%; background: color-mix(in srgb, var(--success) 22%, transparent); }
+.tuner-center { position: absolute; top: 4px; bottom: 4px; left: 50%; width: 1px; background: var(--border-strong); }
+/* A agulha anda em % da própria largura do medidor: ±50 cents = ±50%. */
+.tuner-needle { position: absolute; inset: 0; transition: transform 90ms linear, opacity 150ms ease; }
+.tuner-needle::after {
+  content: ""; position: absolute; top: 3px; bottom: 3px; left: calc(50% - 2px); width: 4px; border-radius: 2px;
+  background: var(--accent); box-shadow: 0 0 12px var(--accent);
+}
+.in-tune .tuner-needle::after { background: var(--success); box-shadow: 0 0 14px var(--success); }
+.in-tune .tuner-note { color: var(--success); }
+.tuner-scale { display: flex; justify-content: space-between; margin: 4px 4px 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tuner-hint { min-height: 1.5em; margin: 8px 0 0 !important; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.tuner-acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 14px; }
+.tuner-acts .btn { justify-content: center; padding-left: 8px; padding-right: 8px; }
+.tuner-ref { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 10px; }
+.tuner-oct { display: flex; gap: 4px; }
+.tuner-oct .filter-chip { font-size: 12px; }
+.tuner-a4 { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.tuner-a4 .icon-btn { width: 30px; height: 30px; font-size: 17px; }
+.tuner-error { margin-top: 6px !important; color: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+  .tuner-needle { transition: opacity 150ms ease; }
 }

@@ -15,7 +15,7 @@ const SORTS = [
   ['genre', 'asc', 'Gênero (A–Z)'],
   ['key', 'asc', 'Tom (A–Z)'],
   ['duration', 'asc', 'Duração (menor)'],
-  ['review', 'asc', 'Revisão mais próxima'],
+  ['review', 'asc', 'Ensaio mais próximo'],
   ['created', 'desc', 'Adicionadas recentemente']
 ];
 
@@ -143,7 +143,7 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
       <ArtistRail active={f.singer} onPick={(id) => setF({ singer: id })} />
       <div className="filter-chips">
         <button type="button" className="filter-chip" aria-pressed={!f.dueOnly && !f.genre} onClick={() => setF({ dueOnly: false, genre: '' })}>Todas <span className="n">{state.songs.length}</span></button>
-        <button type="button" className="filter-chip" aria-pressed={!!f.dueOnly} onClick={() => setF({ dueOnly: !f.dueOnly })}><i className="dot" aria-hidden="true" />Para revisar <span className="n">{dueCount}</span></button>
+        <button type="button" className="filter-chip" aria-pressed={!!f.dueOnly} onClick={() => setF({ dueOnly: !f.dueOnly })}><i className="dot" aria-hidden="true" />Para ensaiar <span className="n">{dueCount}</span></button>
         {genres.map((g) => (
           <button key={g} type="button" className="filter-chip" aria-pressed={f.genre === g} onClick={() => setF({ genre: f.genre === g ? '' : g })}>{g}</button>
         ))}
@@ -163,7 +163,7 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
         <div className="disc-grid">
           {list.map((s) => (
             <DiscTile key={s.id} song={s} onOpen={() => navigate('song', s.id)} actions={<>
-              {isDueSong(s) && <IconButton icon="practice" label={'Revisar ' + s.title} onClick={() => navigate('practice', s.id)} />}
+              {isDueSong(s) && <IconButton icon="practice" label={'Ensaiar ' + s.title} onClick={() => navigate('practice', s.id)} />}
               <IconButton icon="video" label={'Vídeos de ' + s.title} onClick={() => openVideos(s.id)} />
               <IconButton icon="edit" label={'Editar ' + s.title} onClick={() => openSongForm(s)} />
               <IconButton icon="trash" label={'Excluir ' + s.title} danger onClick={() => actions.deleteSong(s.id)} />

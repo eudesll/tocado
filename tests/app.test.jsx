@@ -55,10 +55,10 @@ test('excluir música no repertório oferece desfazer', async () => {
   assert.ok(screen.getByRole('button', { name: 'Abrir ficha de Azul' }));
 });
 
-test('filtro "Para revisar" e busca pela letra funcionam juntos', async () => {
+test('filtro "Para ensaiar" e busca pela letra funcionam juntos', async () => {
   render(<App initialState={sampleState()} />);
   await go('#/repertorio');
-  fireEvent.click(await screen.findByRole('button', { name: /Para revisar/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Para ensaiar/ }));
   assert.equal(screen.queryByRole('button', { name: 'Abrir ficha de Azul' }), null);
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar música' }), { target: { value: 'ocea' } });
   assert.ok(screen.getByRole('button', { name: 'Abrir ficha de Oceano' }));
@@ -80,13 +80,24 @@ test('setlist reordena pelo teclado e a busca do "Pôr no show" não quebra', as
 test('ensaio: notas pelo teclado, conclusão e resultado', async () => {
   render(<App initialState={sampleState()} />);
   await go('#/ensaios/m1');
-  assert.ok(await screen.findByText('Cante sem olhar a letra'));
+  assert.ok(await screen.findByText('Pratique trecho a trecho'));
+  fireEvent.keyDown(document.body, { key: '5' }); // fora da escala: ignorada
   fireEvent.keyDown(document.body, { key: '4' });
-  fireEvent.keyDown(document.body, { key: '5' });
+  fireEvent.keyDown(document.body, { key: '4' });
   const pressed = Array.from(document.querySelectorAll('.rating-btn[aria-pressed="true"]')).map((b) => b.dataset.q);
-  assert.deepEqual(pressed, ['4', '5']);
+  assert.deepEqual(pressed, ['4', '4']);
   fireEvent.click(screen.getByRole('button', { name: /Concluir ensaio/ }));
-  assert.ok(await screen.findByRole('heading', { name: 'Memória consolidada.' }));
+  assert.ok(await screen.findByRole('heading', { name: 'Música firme.' }));
+});
+
+test('afinador aparece no ensaio e explica quando não há áudio', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/ensaios/m1');
+  assert.ok(await screen.findByRole('heading', { name: 'Afinador' }));
+  fireEvent.click(screen.getByRole('button', { name: /Tocar Lá/ }));
+  assert.ok(await screen.findByRole('alert'));
+  fireEvent.click(screen.getByRole('button', { name: 'Subir a referência em 1 Hz' }));
+  assert.ok(screen.getByText('441 Hz'));
 });
 
 test('cadastro de música recusa tom inválido e salva o válido', async () => {

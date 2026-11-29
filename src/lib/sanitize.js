@@ -3,7 +3,8 @@
  * Usado ao carregar do armazenamento local e ao importar backups.
  * ========================================================================= */
 
-export const SCHEMA_VERSION = 3;
+import * as SRS from './srs.js';
+export const SCHEMA_VERSION = 4;
 
 export const LIMITS = {
   singers: 5000,
@@ -121,22 +122,39 @@ function sanitizeHistory(list) {
   if (!Array.isArray(list)) return [];
   return list.slice(-LIMITS.history).filter((raw) => raw && typeof raw === 'object').map((raw) => ({
     day: integer(raw.day, 0, 1000000, 0),
-    quality: integer(raw.quality, 0, 5, 0),
+    grade: integer(raw.grade, 1, 4, 3),
     interval: integer(raw.interval, 0, 100000, 0),
-    ease: decimal(raw.ease, 1.3, 10, 2.5)
+    stability: decimal(raw.stability, 0, 100000, 0),
+    difficulty: decimal(raw.difficulty, 0, 10, 0),
+    r: raw.r == null ? null : decimal(raw.r, 0, 1, null)
   }));
 }
 
+/** Cartão do SM-2 (versões até a 3): tem fator de facilidade e não tem estabilidade. */
+const isSm2Card = (raw) => raw.stability == null && (raw.ease != null || raw.repetitions != null ||
+  (Array.isArray(raw.history) && raw.history.some((h) => h && h.quality != null)));
+
 function sanitizeCard(raw) {
   if (!raw || typeof raw !== 'object') return null;
+  if (isSm2Card(raw)) {
+    raw = SRS.fromSm2({
+      songId: text(raw.songId, 100) || null,
+      due: integer(raw.due, 0, 1000000, 0),
+      history: Array.isArray(raw.history)
+        ? raw.history.slice(-LIMITS.history).filter((h) => h && typeof h === 'object')
+          .map((h) => ({ day: integer(h.day, 0, 1000000, 0), quality: integer(h.quality, 0, 5, 0) }))
+        : []
+    });
+  }
   return {
     songId: text(raw.songId, 100) || null,
-    ease: decimal(raw.ease, 1.3, 10, 2.5),
+    stability: decimal(raw.stability, 0, 100000, 0),
+    difficulty: decimal(raw.difficulty, 0, 10, 0),
     interval: integer(raw.interval, 0, 100000, 0),
-    repetitions: integer(raw.repetitions, 0, 100000, 0),
+    reps: integer(raw.reps, 0, 100000, 0),
+    lapses: integer(raw.lapses, 0, 100000, 0),
     due: integer(raw.due, 0, 1000000, 0),
     lastReview: raw.lastReview == null ? null : integer(raw.lastReview, 0, 1000000, 0),
-    lapses: integer(raw.lapses, 0, 100000, 0),
     history: sanitizeHistory(raw.history)
   };
 }
@@ -196,20 +214,25 @@ function sanitizeSong(raw, usedIds, singerIds) {
 
 function sanitizeSession(raw) {
   if (!raw || typeof raw !== 'object') return null;
+  // Sessões do SM-2 guardavam "quality" (0–5); as do FSRS guardam "grade" (1–4).
+  const legacy = raw.grade == null && raw.avgGrade == null;
+  const gradeOf = (r) => (legacy ? SRS.gradeFromSm2(integer(r.quality, 0, 5, 0)) : integer(r.grade, 1, 4, 3));
   const ratings = Array.isArray(raw.ratings)
     ? raw.ratings.slice(0, LIMITS.sections).filter((r) => r && typeof r === 'object').map((r) => ({
       id: text(r.id, 100),
       name: text(r.name, 200),
-      quality: integer(r.quality, 0, 5, 0)
+      grade: gradeOf(r)
     }))
     : [];
+  const avg = ratings.length ? ratings.reduce((a, r) => a + r.grade, 0) / ratings.length : 3;
   return {
     id: validId(raw.id) ? String(raw.id) : generateId('session'),
     songId: text(raw.songId, 100) || null,
     songTitle: text(raw.songTitle, 300),
     day: integer(raw.day, 0, 1000000, 0),
     date: isoDate(raw.date) || nowIso(),
-    avgQuality: decimal(raw.avgQuality, 0, 5, 0),
+    grade: legacy ? SRS.gradeFromSm2(Math.round(decimal(raw.avgQuality != null ? raw.avgQuality : raw.quality, 0, 5, 3))) : integer(raw.grade, 1, 4, 3),
+    avgGrade: legacy ? Math.round(avg * 100) / 100 : decimal(raw.avgGrade, 1, 4, avg),
     ratings,
     prevInterval: integer(raw.prevInterval, 0, 100000, 0),
     newInterval: integer(raw.newInterval, 0, 100000, 0)
@@ -294,6 +317,8 @@ export function migrate(parsed) {
   const version = Number(data.version) || 1;
   if (version < 2 && !Array.isArray(data.setlists)) data.setlists = [];
   // v3: confiança/faixa da busca automática — campos novos, opcionais.
+  // v4: SM-2 → FSRS. A conversão fica em sanitizeCard/sanitizeSession, para
+  //     valer também para backups importados.
   data.version = SCHEMA_VERSION;
   return data;
 }

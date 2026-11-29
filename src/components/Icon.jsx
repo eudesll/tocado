@@ -60,6 +60,8 @@ const P = {
   play: (<path d="M8 5.8v12.4a1 1 0 0 0 1.5.86l10.2-6.2a1 1 0 0 0 0-1.72L9.5 4.94A1 1 0 0 0 8 5.8z" fill="currentColor" stroke="none" />),
   music: (<><path d="M9 18V5.5l11-2.5v13" /><path d="M9 9.5l11-2.5" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></>),
   mic: (<><rect x="9" y="2.5" width="6" height="11.5" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" /></>),
+  speaker: (<><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" /><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" /></>),
+  stop: (<rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor" stroke="none" />),
   video: (<><rect x="3" y="8" width="18" height="12.5" rx="2" /><path d="m3.4 8 2.4-4.2 15 .1L19 8M9 4l-2.3 4M14 4l-2.3 4M19 4l-2.3 4" /><path d="m10.5 11.5 4 2.5-4 2.5z" /></>),
   edit: (<><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m14.5 5.5 4 4" /></>),
   trash: (<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />),

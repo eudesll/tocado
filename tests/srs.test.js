@@ -12,61 +12,81 @@ test('dayIndex usa o dia do calendário local, ancorado em UTC', () => {
   assert.equal(SRS.dayIndex(new Date(2026, 0, 16, 0, 5)), expected + 1);
 });
 
-test('newCard cria cartão inicial vencendo hoje', () => {
+test('newCard começa sem estabilidade e pendente hoje', () => {
   const card = SRS.newCard('song_1');
   assert.equal(card.songId, 'song_1');
-  assert.equal(card.ease, 2.5);
-  assert.equal(card.interval, 0);
-  assert.equal(card.repetitions, 0);
+  assert.equal(card.stability, 0);
+  assert.equal(card.reps, 0);
   assert.equal(card.due, SRS.todayIndex());
-  assert.equal(card.lastReview, null);
-  assert.equal(card.history.length, 0);
+  assert.deepEqual(card.history, []);
 });
 
-test('schedule aplica SM-2 em acertos consecutivos', () => {
-  let card = SRS.newCard('song_1');
+test('primeiro ensaio usa a estabilidade inicial de cada nota', () => {
   const day = 20000;
-
-  card = SRS.schedule(card, 4, day);
-  assert.equal(card.interval, 1);
-  assert.equal(card.repetitions, 1);
-  assert.equal(card.due, day + 1);
-  assert.equal(card.history.length, 1);
-
-  card = SRS.schedule(card, 5, day + 1);
-  assert.equal(card.interval, 6);
-  assert.equal(card.repetitions, 2);
-  assert.equal(card.due, day + 7);
-
-  const before = card.interval;
-  card = SRS.schedule(card, 4, day + 7);
-  assert.ok(card.interval > before);
-  assert.equal(card.repetitions, 3);
-  assert.equal(card.history.length, 3);
-  assert.ok(card.ease >= 1.3);
+  const s = [1, 2, 3, 4].map((g) => SRS.schedule(SRS.newCard('x'), g, day));
+  assert.deepEqual(s.map((c) => c.stability), [0.212, 1.293, 2.307, 8.296]);
+  assert.deepEqual(s.map((c) => c.interval), [1, 1, 2, 8]);
+  // Nota melhor → música mais fácil.
+  assert.ok(s[0].difficulty > s[1].difficulty && s[1].difficulty > s[2].difficulty && s[2].difficulty >= s[3].difficulty);
+  // O primeiro "não saiu" não conta como lapso: a música ainda não estava firme.
+  assert.equal(s[0].lapses, 0);
 });
 
-test('schedule trata erro como lapse e reagenda para amanhã', () => {
-  let card = SRS.schedule(SRS.newCard('song_1'), 5, 20000);
-  card = SRS.schedule(card, 1, 20001);
-  assert.equal(card.interval, 1);
-  assert.equal(card.repetitions, 0);
-  assert.equal(card.lapses, 1);
-  assert.equal(card.due, 20002);
-  assert.ok(card.ease < 2.5);
-  assert.ok(card.ease >= 1.3);
+test('no dia marcado a chance de sair bem é 90%', () => {
+  const card = SRS.schedule(SRS.newCard('x'), 3, 20000);
+  assert.ok(Math.abs(SRS.retrievability(card.stability, card.stability) - 0.9) < 1e-9);
+  assert.equal(SRS.nextInterval(10), 10);
 });
 
-test('schedule limita notas ao intervalo 0..5 e não muta o cartão original', () => {
+test('saiu bem faz o intervalo crescer; não saiu derruba e conta lapso', () => {
+  let card = SRS.schedule(SRS.newCard('x'), 3, 20000);
+  const first = card.interval;
+  card = SRS.schedule(card, 3, card.due);
+  assert.ok(card.interval > first);
+  const before = card.stability;
+  const lapse = SRS.schedule(card, 1, card.due);
+  assert.ok(lapse.stability < before);
+  assert.equal(lapse.interval, 1);
+  assert.equal(lapse.lapses, 1);
+  assert.ok(lapse.difficulty > card.difficulty);
+});
+
+test('ensaiar atrasado, se sair bem, rende mais estabilidade', () => {
+  let card = SRS.schedule(SRS.newCard('x'), 3, 20000);
+  card = SRS.schedule(card, 3, card.due);
+  const onTime = SRS.schedule(card, 3, card.due);
+  const late = SRS.schedule(card, 3, card.due + 20);
+  assert.ok(late.stability > onTime.stability);
+});
+
+test('repetir no mesmo dia não reduz a estabilidade de quem saiu bem', () => {
+  const card = SRS.schedule(SRS.newCard('x'), 3, 20000);
+  const again = SRS.schedule(card, 3, 20000);
+  assert.ok(again.stability >= card.stability);
+});
+
+test('schedule limita a nota a 1..4 e não muta o cartão original', () => {
   const original = SRS.newCard('song_1');
   const high = SRS.schedule(original, 99, 20000);
   const low = SRS.schedule(original, -5, 20000);
-  assert.equal(high.history[0].quality, 5);
-  assert.equal(low.history[0].quality, 0);
+  assert.equal(high.history[0].grade, 4);
+  assert.equal(low.history[0].grade, 1);
   assert.equal(original.history.length, 0);
 });
 
-test('isDue compara com o dia informado', () => {
+test('nota da música: média arredondada, limitada a 2 se um trecho não saiu', () => {
+  assert.equal(SRS.songGrade([3, 4]), 4);
+  assert.equal(SRS.songGrade([3, 3, 2]), 3);
+  assert.equal(SRS.songGrade([4, 4, 1]), 2);
+  assert.equal(SRS.songGrade([1, 1]), 1);
+  assert.equal(SRS.songGrade([]), 3);
+});
+
+test('conversão de notas do SM-2', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(SRS.gradeFromSm2), [1, 1, 1, 2, 3, 4]);
+});
+
+test('isDue compara o dia marcado com o dia informado', () => {
   const card = { due: 100 };
   assert.equal(SRS.isDue(card, 99), false);
   assert.equal(SRS.isDue(card, 100), true);
@@ -74,7 +94,7 @@ test('isDue compara com o dia informado', () => {
   assert.equal(SRS.isDue(null, 100), false);
 });
 
-test('formatInterval produz rótulos legíveis', () => {
+test('formatInterval gera rótulos legíveis', () => {
   assert.equal(SRS.formatInterval(0), 'hoje');
   assert.equal(SRS.formatInterval(1), '1 dia');
   assert.equal(SRS.formatInterval(2), '2 dias');
@@ -82,12 +102,12 @@ test('formatInterval produz rótulos legíveis', () => {
   assert.equal(SRS.formatInterval(365), '1 ano');
 });
 
-test('mastery cresce com histórico consistente e recomendação reflete o estado', () => {
+test('domínio cresce com ensaios bons e recomendação reflete o estado', () => {
   let card = SRS.newCard('song_1');
   assert.equal(SRS.mastery(card), 0);
   assert.equal(SRS.recommendation(card), 'Começar a praticar');
-
-  for (let i = 0; i < 4; i++) card = SRS.schedule(card, 5, 20000 + i * 10);
-  assert.ok(SRS.mastery(card) > 50);
+  let day = 20000;
+  for (let i = 0; i < 5; i++) { card = SRS.schedule(card, 3, day); day = card.due; }
+  assert.ok(SRS.mastery(card, card.lastReview) > 50);
   assert.equal(typeof SRS.recommendation(card), 'string');
 });

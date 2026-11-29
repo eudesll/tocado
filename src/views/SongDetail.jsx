@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon.jsx';
 import { DiscHero, KeyChip, DueChip, SectionTitle, CircleOfFifths, ActivityWave, EmptyState } from '../components/ui.jsx';
 import { getSong, isDueSong, cardOf, activityEvents } from '../state/selectors.js';
 import { formatDuration, dueLabel, formatDateTime } from '../lib/format.js';
-import { formatInterval } from '../lib/srs.js';
+import { formatInterval, currentRetrievability } from '../lib/srs.js';
 import { keyCaption, markLetter } from '../lib/music.js';
 import { confidenceLabel } from '../lib/songKey.js';
 import * as YouTube from '../lib/youtube.js';
@@ -50,6 +50,8 @@ function Player({ video, title }) {
   );
 }
 
+const CONF_WORD = { 1: 'não saiu', 2: 'com tropeços', 3: 'sem avaliação', 4: 'saiu bem', 5: 'fluente' };
+
 export function SongDetail({ songId, openSongForm, openVideos }) {
   const { state, actions } = useStore();
   const song = getSong(state, songId);
@@ -83,7 +85,7 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
           <DueChip song={song} />
         </>}
         actions={<>
-          <a className="btn btn-primary btn-go" href={'#/ensaios/' + encodeURIComponent(song.id)}><Icon name="play" /> {due ? 'Revisar agora' : 'Ensaiar'}</a>
+          <a className="btn btn-primary btn-go" href={'#/ensaios/' + encodeURIComponent(song.id)}><Icon name="play" /> {due ? 'Ensaiar agora' : 'Ensaiar'}</a>
           <button type="button" className="btn btn-line btn-lg" onClick={() => openSongForm(song)}><Icon name="edit" /> Editar</button>
           <button type="button" className="btn btn-line btn-lg" onClick={() => openVideos(song.id)}><Icon name="video" /> Vídeos</button>
           {needsData && <button type="button" className="btn btn-ghost btn-lg" onClick={() => actions.enrichSong(song.id)}><Icon name="spark" /> Buscar tom/letra</button>}
@@ -113,17 +115,17 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
               {sections.map((u, i) => {
                 const conf = Number(u.confidence) || 3;
                 return (
-                  <div key={u.id} className={'part' + (conf <= 2 ? ' weak' : '')} title={'Confiança ' + conf + '/5'}>
+                  <div key={u.id} className={'part' + (conf <= 2 ? ' weak' : '')} title={'Última avaliação: ' + CONF_WORD[conf]}>
                     <span className="unit-mark">{markLetter(i)}</span>
                     <span className="part-name">{u.name}</span>
-                    <span className="part-conf" aria-label={'Confiança ' + conf + ' de 5'}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= conf ? 'on' : undefined} />)}</span>
+                    <span className="part-conf" aria-label={'Última avaliação: ' + CONF_WORD[conf]}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= conf ? 'on' : undefined} />)}</span>
                   </div>
                 );
               })}
             </div>
           )}
 
-          <SectionTitle tip="Cante sem consultar: a recuperação ativa fixa melhor a memória do que apenas reler.">Letra</SectionTitle>
+          <SectionTitle tip="A letra fica à mão para estudar divisão, respiração e interpretação.">Letra</SectionTitle>
           {song.lyrics ? (
             <>
               <pre className="lyrics lyrics-reading">{song.lyrics}</pre>
@@ -165,8 +167,9 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
           </div>
           <div className="panel">
             <h3>Agendamento</h3>
-            <p className="small">Próxima revisão: <strong>{dueLabel(card)}</strong></p>
-            <p className="small">Intervalo atual: <strong>{formatInterval(card.interval)}</strong> · repetições: <strong>{card.repetitions || 0}</strong></p>
+            <p className="small">Próximo ensaio: <strong>{dueLabel(card)}</strong></p>
+            <p className="small">Intervalo atual: <strong>{formatInterval(card.interval)}</strong> · ensaios: <strong>{card.reps || 0}</strong></p>
+            {card.reps > 0 && <p className="small">Chance de sair bem hoje: <strong>{Math.round(currentRetrievability(card) * 100)}%</strong> · dificuldade <strong>{card.difficulty.toFixed(1).replace('.', ',')}</strong>/10</p>}
             <p className="small muted">Adicionada em {formatDateTime(song.createdAt)}</p>
           </div>
           <button type="button" className="btn btn-ghost btn-danger" onClick={() => { actions.deleteSong(song.id); navigate('songs'); }}><Icon name="trash" /> Excluir música</button>

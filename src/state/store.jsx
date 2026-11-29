@@ -332,17 +332,22 @@ export function StoreProvider({ children, initialState }) {
       }));
     },
 
-    /** Registra o ensaio: agenda com SM-2, atualiza a confiança dos trechos. */
-    recordPractice(songId, ratingsById) {
+    /**
+     * Registra o ensaio: cada trecho recebe uma nota de 1 a 4; a música recebe
+     * a média arredondada (um trecho que "não saiu" limita a nota a 2) e o
+     * FSRS agenda o próximo ensaio. A confiança de cada trecho é atualizada.
+     */
+    recordPractice(songId, gradesById) {
       const song = getSong(ref.current, songId);
       if (!song) return null;
       const card = song.card || SRS.newCard(song.id);
       const units = practiceUnits(song);
-      const ratings = units.map((u) => ({ id: u.id, name: u.name, quality: ratingsById[u.id] }));
-      if (ratings.some((r) => r.quality == null)) return null;
-      const avg = ratings.reduce((a, r) => a + r.quality, 0) / ratings.length;
+      const ratings = units.map((u) => ({ id: u.id, name: u.name, grade: gradesById[u.id] }));
+      if (ratings.some((r) => r.grade == null)) return null;
+      const avg = ratings.reduce((a, r) => a + r.grade, 0) / ratings.length;
+      const grade = SRS.songGrade(ratings.map((r) => r.grade));
       const prevInterval = card.interval || 0;
-      const nextCard = SRS.schedule(card, avg);
+      const nextCard = SRS.schedule(card, grade);
       commit((s) => ({
         ...s,
         songs: mapById(s.songs, songId, (cur) => ({
@@ -350,7 +355,7 @@ export function StoreProvider({ children, initialState }) {
           card: nextCard,
           sections: cur.sections.map((sec) => {
             const r = ratings.find((x) => x.id === sec.id);
-            return r ? { ...sec, confidence: Math.max(1, Math.min(5, Math.round(r.quality) || 1)) } : sec;
+            return r ? { ...sec, confidence: SRS.CONFIDENCE_OF_GRADE[r.grade] } : sec;
           })
         })),
         sessions: [...s.sessions, {
@@ -359,7 +364,8 @@ export function StoreProvider({ children, initialState }) {
           songTitle: song.title,
           day: SRS.todayIndex(),
           date: new Date().toISOString(),
-          avgQuality: Math.round(avg * 100) / 100,
+          grade,
+          avgGrade: Math.round(avg * 100) / 100,
           ratings,
           prevInterval,
           newInterval: nextCard.interval
@@ -367,15 +373,17 @@ export function StoreProvider({ children, initialState }) {
       }));
       return {
         avg,
+        grade,
         due: nextCard.due,
         interval: nextCard.interval,
         prevInterval,
         mastery: SRS.mastery(nextCard),
-        ease: nextCard.ease,
-        reps: nextCard.repetitions,
+        stability: nextCard.stability,
+        difficulty: nextCard.difficulty,
+        reps: nextCard.reps,
         lapses: nextCard.lapses,
         recommendation: SRS.recommendation(nextCard),
-        weak: ratings.filter((r) => r.quality <= 2).sort((a, b) => a.quality - b.quality)
+        weak: ratings.filter((r) => r.grade <= 2).sort((a, b) => a.grade - b.grade)
       };
     },
 
@@ -440,9 +448,9 @@ export function StoreProvider({ children, initialState }) {
         { ...base, id: generateId('song'), title: 'O Bêbado e a Equilibrista', singerId: s2.id, genre: 'MPB', key: 'Am', keyName: 'Lá menor', keySource: 'Exemplo', duration: 4.2, createdAt: '2026-11-10T09:00:00.000Z', lyrics: '', lyricsSource: '', sections: [], youtubeVideos: [] },
         { ...base, id: generateId('song'), title: 'Cigano', singerId: s3.id, genre: 'MPB', key: 'Cm', keyName: 'Dó menor', keySource: 'Exemplo', duration: 4.43, createdAt: '2026-11-08T18:45:00.000Z', lyrics: '', lyricsSource: '', sections: [{ id: generateId('section'), name: 'Refrão', confidence: 1 }], youtubeVideos: [] }
       ].map((s) => ({ ...s, card: SRS.newCard(s.id) }));
-      // Uma música já em dia, para exercitar o filtro de revisões pendentes.
+      // Uma música já em dia, para exercitar o filtro de ensaios pendentes.
       const today = SRS.todayIndex();
-      songs[1].card = { ...songs[1].card, due: today + 12, interval: 12, repetitions: 3, history: [{ day: today - 2, quality: 5, interval: 12, ease: 2.6 }] };
+      songs[1].card = [3, 3, 4].reduce((c, g, i) => SRS.schedule(c, g, today - 20 + i * 8), songs[1].card);
       commit((s) => ({
         ...s,
         singers: [...s.singers, s1, s2, s3],

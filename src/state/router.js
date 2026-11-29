@@ -8,7 +8,7 @@ export const VIEWS = {
   setlists: { path: 'setlists', title: 'Setlists', sub: 'Monte a ordem do show com as músicas do repertório' },
   practice: { path: 'ensaios', title: 'Ensaios', sub: 'Prática espaçada, uma música por vez' },
   song: { path: 'musica', title: 'Música', sub: 'Ficha da música' },
-  method: { path: 'metodo', title: 'Como funciona', sub: 'O método por trás das revisões' },
+  method: { path: 'metodo', title: 'Como funciona', sub: 'O método por trás dos ensaios' },
   data: { path: 'ajustes', title: 'Ajustes', sub: 'Backup, importação e armazenamento' }
 };
 

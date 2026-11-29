@@ -23,15 +23,16 @@ npm run preview   # serve o build, com o service worker, em http://localhost:417
 - **Hoje** — a música mais frágil no holofote, a fila do dia, números do repertório e a onda
   de atividade dos últimos dias.
 - **Repertório** — capas no estilo discoteca com a foto do cantor, fileira de cantores para
-  filtrar, pílulas de revisão e gênero, busca (inclusive na letra) e ordenação; aba Cantores.
+  filtrar, pílulas de ensaio pendente e gênero, busca (inclusive na letra) e ordenação; aba Cantores.
 - **Cadastros no holofote** — música, cantor e setlist em tela cheia: o nome é escrito como vai
   aparecer e a busca automática preenche tom, duração, gênero, letra, foto e biografia. O tom
   estimado mostra a origem e a confiança (alta, média ou baixa), com atalho para corrigir.
 - **Setlists** — cada show é um ingresso; toque nas músicas para pô-las na ordem e reordene
   arrastando pela alça (toque ou mouse) ou com ↑ e ↓ no teclado.
-- **Ensaios** — revisões SM-2, nota de 0 a 5 por trecho (também pelo teclado), círculo das
-  quintas com o tom e a relativa, letra recolhida para não virar consulta e resultado com os
-  trechos que precisam de atenção.
+- **Ensaios** — agendamento com FSRS-6, nota de 1 a 4 por trecho (não saiu, com tropeços,
+  saiu bem, fluente; também pelo teclado), afinador pelo microfone com Lá de referência,
+  círculo das quintas com o tom e a relativa, letra à mão e resultado com os trechos que
+  precisam de atenção.
 - **Ficha da música** — capa, trechos com nível de confiança, letra, vídeos do YouTube e agenda.
 - **Geral** — paleta de comandos (`Ctrl/⌘ + K`), endereços próprios por tela (o botão Voltar
   funciona), "Desfazer" depois de excluir, aviso de versão nova com botão "Atualizar", backup e
@@ -87,7 +88,8 @@ ponteiro fino; tudo em `transform`/`opacity`, respeitando `prefers-reduced-motio
 
 ## Método
 
-Repetição espaçada (Ebbinghaus), efeito do teste (Roediger & Karpicke) e prática deliberada
-(Ericsson). Cada música tem um cartão SM-2: a nota ajusta o fator de facilidade e o intervalo
-da próxima revisão; trechos com nota baixa viram foco do ensaio seguinte. O domínio é um
-indicador derivado, não uma medida absoluta. Detalhes na tela **Como funciona**.
+Prática distribuída e prática deliberada (Ericsson), agendadas com o FSRS-6. Cada música tem
+estabilidade (dias até a chance de sair bem cair a 90%) e dificuldade (1–10); a nota do ensaio
+e o tempo desde o último ajustam os dois e marcam o próximo ensaio. Cartões antigos do SM-2
+são convertidos refazendo o histórico, sem adiar ensaios já marcados. Trechos com nota baixa
+viram foco do ensaio seguinte. O domínio é um indicador derivado, não uma medida absoluta. Detalhes na tela **Como funciona**.

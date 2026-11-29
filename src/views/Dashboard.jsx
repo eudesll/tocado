@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon.jsx';
 import { MasteryRing, ActivityWave, Stats, SectionTitle } from '../components/ui.jsx';
 import { weakestUnits, dueSongs, avgMastery, computeStreak, activityEvents, getSinger, singerName, singerPhoto, masteryOf, cardOf } from '../state/selectors.js';
 import { dueLabel, daysUntil, formatDateTime } from '../lib/format.js';
-import { formatInterval } from '../lib/srs.js';
+import { formatInterval, gradeLabel } from '../lib/srs.js';
 import { songKeyLabel } from '../lib/music.js';
 import { hueOf, pad2 } from '../lib/text.js';
 import { safeUrl } from '../lib/sanitize.js';
@@ -94,7 +94,7 @@ export function Dashboard({ onAddSong }) {
             <div className="spot-stage">
               <p className="eyebrow">Sem pendências</p>
               <div className="spot-title-wrap"><h2 className="spot-title">Tudo em dia.</h2></div>
-              <p className="spot-who">Nenhum trecho frágil ou revisão pendente. Escolha uma música para manter o ritmo.</p>
+              <p className="spot-who">Nenhum trecho frágil ou ensaio pendente. Escolha uma música para manter o ritmo.</p>
             </div>
             <div className="spot-cta">
               <a className="btn btn-primary btn-go" href="#/repertorio"><Icon name="library" /> Abrir repertório</a>
@@ -154,7 +154,7 @@ export function Dashboard({ onAddSong }) {
 
       <Stats label="Resumo do repertório" items={[
         { label: state.songs.length === 1 ? 'Música' : 'Músicas', value: state.songs.length },
-        { label: 'Revisões hoje', value: due.length, hot: due.length > 0 },
+        { label: 'Ensaios para hoje', value: due.length, hot: due.length > 0 },
         { label: 'Domínio médio', value: avgMastery(state) + '%' },
         { label: 'Sequência', value: streak, unit: streak === 1 ? 'dia' : 'dias' }
       ]} />
@@ -187,7 +187,7 @@ export function Dashboard({ onAddSong }) {
                 <div className="line-row" key={s.id}>
                   <div className="line-main">
                     <strong>{s.songTitle || 'Música removida'}</strong>
-                    <span className="line-meta">{formatDateTime(s.date)} · nota média {Number(s.avgQuality || 0).toFixed(1).replace('.', ',')}/5 · próxima em {formatInterval(s.newInterval)}</span>
+                    <span className="line-meta">{formatDateTime(s.date)} · {gradeLabel(s.grade).toLowerCase()} · próximo em {formatInterval(s.newInterval)}</span>
                   </div>
                 </div>
               ))}

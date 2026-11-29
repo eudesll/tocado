@@ -85,7 +85,7 @@ export function KeyChip({ song }) {
 export function DueChip({ song }) {
   const card = cardOf(song);
   const due = isDueSong(song);
-  return <span className={'chip' + (due && daysUntil(card.due) < 0 ? ' chip-hot' : '')}>{due ? dueLabel(card) : 'Revisão em dia'}</span>;
+  return <span className={'chip' + (due && daysUntil(card.due) < 0 ? ' chip-hot' : '')}>{due ? dueLabel(card) : 'Ensaio em dia'}</span>;
 }
 
 /** Capa de música para as grades: abre a ficha (ou o ensaio) e traz ações próprias. */
@@ -101,7 +101,7 @@ export function DiscTile({ song, onOpen, openLabel, actions }) {
       <button type="button" className="disc-tile-open" onClick={onOpen} aria-label={(openLabel || 'Abrir ficha de ') + song.title} />
       <div className="disc-tile-top">
         {facts ? <span className="disc-tile-key">{facts}</span> : <span />}
-        {due && <span className="disc-due"><i aria-hidden="true" />revisar</span>}
+        {due && <span className="disc-due"><i aria-hidden="true" />ensaiar</span>}
       </div>
       <div className="disc-tile-body">
         <h3>{song.title}</h3>

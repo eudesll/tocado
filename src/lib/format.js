@@ -1,4 +1,4 @@
-/* format.js — Datas, durações e rótulos de revisão em português. */
+/* format.js — Datas, durações e rótulos de ensaio em português. */
 import { MS_PER_DAY, todayIndex, formatInterval } from './srs.js';
 
 export function formatDuration(min) {

@@ -62,6 +62,8 @@ test('sanitizeState remove URLs perigosas e normaliza campos', () => {
   assert.match(song.youtubeVideos[0].url, /^https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ$/);
   assert.match(song.youtubeVideos[0].thumb, /^https:\/\/i\.ytimg\.com\//);
   assert.equal(result.state.sessions[0].date.length > 0, true);
+  // Sessão do SM-2 (quality 4) vira nota do FSRS "saiu bem" (3).
+  assert.equal(result.state.sessions[0].grade, 3);
   assert.deepEqual(result.state.setlists[0].songIds, ['song_1']);
 });
 
@@ -107,4 +109,27 @@ test('YouTube normaliza links e só aceita origens oficiais', () => {
   assert.equal(YouTube.isYoutubeOrigin('https://www.youtube-nocookie.com'), true);
   assert.equal(YouTube.isYoutubeOrigin('https://evil-youtube.com'), false);
   assert.match(YouTube.songSearchUrl('Águas de Março', 'Tom Jobim'), /search_query=Tom%20Jobim%20%C3%81guas%20de%20Mar%C3%A7o/);
+});
+
+test('cartão do SM-2 vira cartão do FSRS sem adiar o ensaio marcado', () => {
+  const result = S.sanitizeState({
+    singers: [],
+    songs: [{
+      id: 'song_1', title: 'Antiga',
+      card: { songId: 'song_1', ease: 2.6, interval: 12, repetitions: 3, due: 20012, lastReview: 19994, lapses: 0,
+        history: [{ day: 19980, quality: 4, interval: 1, ease: 2.5 }, { day: 19988, quality: 4, interval: 6, ease: 2.5 }, { day: 19994, quality: 5, interval: 12, ease: 2.6 }] }
+    }]
+  });
+  const card = result.state.songs[0].card;
+  assert.ok(card.stability > 0);
+  assert.ok(card.difficulty >= 1 && card.difficulty <= 10);
+  assert.equal(card.reps, 3);
+  assert.equal(card.lastReview, 19994);
+  assert.equal(card.due, 20012);
+  assert.equal(card.history.length, 3);
+  assert.equal(card.history[2].grade, 4);
+  assert.equal(card.ease, undefined);
+  // Ler de novo não converte duas vezes.
+  const again = S.sanitizeState(result.state).state.songs[0].card;
+  assert.deepEqual(again, card);
 });

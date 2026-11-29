@@ -98,7 +98,7 @@ function Shell() {
       { group: 'Ir para', icon: 'today', label: 'Hoje', hint: 'visão geral', run: go('dashboard') },
       { group: 'Ir para', icon: 'library', label: 'Repertório', hint: 'músicas e cantores', run: go('songs') },
       { group: 'Ir para', icon: 'setlists', label: 'Setlists', hint: 'ordem do show', run: go('setlists') },
-      { group: 'Ir para', icon: 'practice', label: 'Ensaios', hint: 'revisões espaçadas', run: go('practice') },
+      { group: 'Ir para', icon: 'practice', label: 'Ensaios', hint: 'prática espaçada', run: go('practice') },
       { group: 'Ir para', icon: 'settings', label: 'Ajustes', hint: 'backup e dados', run: go('data') },
       { group: 'Ações', icon: 'plus', label: 'Nova música', hint: 'cadastrar', run: () => openSongForm(null) },
       { group: 'Ações', icon: 'mic', label: 'Novo cantor', hint: 'cadastrar', run: () => openSingerForm(null) },

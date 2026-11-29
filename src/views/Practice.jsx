@@ -1,4 +1,4 @@
-/* Practice.jsx — Ensaios: escolher, cantar sem olhar a letra, avaliar e agendar. */
+/* Practice.jsx — Ensaios: escolher a música, praticar trecho a trecho, avaliar e agendar (FSRS). */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { navigate } from '../state/router.js';
@@ -6,12 +6,17 @@ import { Icon } from '../components/Icon.jsx';
 import { DiscHero, DiscTile, IconButton, ActivityWave, Stats, SectionTitle, Tip, CircleOfFifths, KeyChip, EmptyState } from '../components/ui.jsx';
 import { dueSongs, avgMastery, computeStreak, practicedToday, activityEvents, getSong, singerName, masteryOf, cardOf } from '../state/selectors.js';
 import { dueLabel, daysUntil, formatDayShort } from '../lib/format.js';
-import { formatInterval } from '../lib/srs.js';
+import { formatInterval, GRADES, gradeLabel } from '../lib/srs.js';
 import { practiceUnits, markLetter, keyCaption } from '../lib/music.js';
 import { fold, plural } from '../lib/text.js';
 import { useToast } from '../state/toast.jsx';
+import { Tuner } from '../components/Tuner.jsx';
 
-const LABELS = ['Esqueci', 'Muito difícil', 'Difícil', 'Razoável', 'Bom', 'Perfeito'];
+
+/** Confiança do trecho (1–5) em palavras. */
+function confidenceWord(conf) {
+  return conf <= 1 ? 'não saiu' : conf === 2 ? 'com tropeços' : conf === 3 ? 'sem avaliação' : conf === 4 ? 'saiu bem' : 'fluente';
+}
 
 function Setup({ search, setSearch, onAddSong }) {
   const { state } = useStore();
@@ -54,7 +59,7 @@ function Setup({ search, setSearch, onAddSong }) {
 
       {due.length > 1 && (
         <section className="block">
-          <SectionTitle tip="Uma revisão fica pendente quando o intervalo do cartão SM-2 vence. Quanto antes você avaliar, mais confiável fica o agendamento.">Para revisar</SectionTitle>
+          <SectionTitle tip="Um ensaio fica pendente quando a chance estimada de a música sair bem cai para 90%. Quanto antes você ensaiar, mais confiável fica o agendamento.">Para ensaiar</SectionTitle>
           <div className="disc-grid">
             {due.slice(1).map((s) => (
               <DiscTile key={s.id} song={s} openLabel="Ensaiar " onOpen={() => navigate('practice', s.id)}
@@ -66,7 +71,7 @@ function Setup({ search, setSearch, onAddSong }) {
 
       {state.songs.length > due.length && (
         <section className="block">
-          <SectionTitle tip="Ensaios extras não substituem as revisões: eles atualizam o cartão da música escolhida.">Ensaiar outra</SectionTitle>
+          <SectionTitle tip="Ensaios extras também contam: o app atualiza o agendamento da música escolhida.">Ensaiar outra</SectionTitle>
           <label className="search-field">
             <Icon name="search" />
             <input type="search" enterKeyHint="search" aria-label="Buscar música para ensaiar" placeholder="Buscar música ou cantor"
@@ -111,10 +116,10 @@ function Rate({ song, onDone }) {
     setActiveUnit(unitId);
   };
 
-  // Atalho: teclas 0–5 avaliam o trecho destacado e avançam para o próximo.
+  // Atalho: teclas 1–4 avaliam o trecho destacado e avançam para o próximo.
   useEffect(() => {
     const onKey = (e) => {
-      if (!/^[0-5]$/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!/^[1-4]$/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.body.classList.contains('modal-open') || document.body.classList.contains('palette-open')) return;
       e.preventDefault();
       rate(activeUnit, Number(e.key), true);
@@ -139,19 +144,22 @@ function Rate({ song, onDone }) {
         song={song}
         eyebrow={<>Ensaio · <b>{rated} de {units.length} {units.length === 1 ? 'trecho avaliado' : 'trechos avaliados'}</b></>}
         chips={<><KeyChip song={song} /><span className={'chip' + (daysUntil(card.due) < 0 ? ' chip-hot' : '')}>{dueLabel(card)}</span></>}
-        actions={<a className="btn btn-line btn-lg" href="#/ensaios">Cancelar ensaio</a>}
+        actions={<>
+          <button type="button" className="btn btn-line btn-lg" onClick={() => document.getElementById('afinador')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}><Icon name="mic" /> Afinador</button>
+          <a className="btn btn-ghost btn-lg" href="#/ensaios">Cancelar ensaio</a>
+        </>}
       />
       <div className="rate-progress" role="progressbar" aria-label="Trechos avaliados" aria-valuemin={0} aria-valuemax={units.length} aria-valuenow={rated}>
         {units.map((u) => {
           const q = ratings[u.id];
-          return <i key={u.id} className={q == null ? '' : q <= 1 ? 'bad' : q === 2 ? 'mid' : 'ok'} />;
+          return <i key={u.id} className={q == null ? '' : q === 1 ? 'bad' : q === 2 ? 'mid' : 'ok'} />;
         })}
       </div>
       <div className="with-aside">
         <div>
-          <SectionTitle tip="Dê uma nota de 0 (esqueci) a 5 (perfeito) para cada trecho. As teclas 0 a 5 avaliam o trecho destacado e o foco avança sozinho.">Cante sem olhar a letra</SectionTitle>
+          <SectionTitle tip="Toque e cante cada trecho e diga como saiu: de 1 (não saiu) a 4 (fluente). As teclas 1 a 4 avaliam o trecho destacado e o foco avança sozinho.">Pratique trecho a trecho</SectionTitle>
           <button type="button" className="btn btn-line btn-sm rate-all" onClick={() => { const all = {}; units.forEach((u) => { all[u.id] = 3; }); setRatings(all); }}>
-            <Icon name="check" /> Marcar todos como Razoável (3)
+            <Icon name="check" /> Marcar todos como Saiu bem (3)
           </button>
           {units.map((u, i) => {
             const sel = ratings[u.id];
@@ -162,22 +170,22 @@ function Rate({ song, onDone }) {
                 <div className="unit-head">
                   <span className="unit-mark">{markLetter(i)}</span>
                   <h3>{u.name}</h3>
-                  <Tip>{'Confiança anterior: ' + conf + '/5. Compare com o que você sente agora.'}</Tip>
+                  <Tip>{'Da última vez: ' + confidenceWord(conf) + '. Compare com como saiu agora.'}</Tip>
                 </div>
                 <div className="rating-group" role="group" aria-label={'Nota para ' + u.name}>
-                  {LABELS.map((label, q) => (
-                    <button key={q} type="button" className={'rating-btn' + (sel === q ? ' selected' : '')} data-q={q}
-                      aria-pressed={sel === q} title={label} onClick={() => rate(u.id, q, false)}>
-                      <b>{q}</b><span>{label}</span>
+                  {GRADES.map((g) => (
+                    <button key={g.value} type="button" className={'rating-btn' + (sel === g.value ? ' selected' : '')} data-q={g.value}
+                      aria-pressed={sel === g.value} title={g.hint} onClick={() => rate(u.id, g.value, false)}>
+                      <b>{g.value}</b><span>{g.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
             );
           })}
-          {/* A letra fica recolhida para não virar consulta durante o teste de recuperação. */}
+          {/* A letra fica recolhida para dar espaço aos trechos; abre quando precisar. */}
           <details className="lyrics-peek">
-            <summary><Icon name="lines" /> Consultar letra{song.lyrics ? '' : ' (não cadastrada)'}</summary>
+            <summary><Icon name="lines" /> Ver letra{song.lyrics ? '' : ' (não cadastrada)'}</summary>
             {song.lyrics ? <pre className="lyrics">{song.lyrics}</pre> : <p className="muted small">Letra não disponível. Use Editar na ficha da música para colar a letra.</p>}
           </details>
           <div className="actions-row">
@@ -186,6 +194,7 @@ function Rate({ song, onDone }) {
           </div>
         </div>
         <aside className="aside-stack">
+          <Tuner />
           <div className="panel center">
             <SectionTitle as="h3" tip="A borda mostra os tons maiores e o interior, os menores; a relativa aparece marcada.">Círculo das quintas</SectionTitle>
             <CircleOfFifths songKey={song.key} />
@@ -193,7 +202,7 @@ function Rate({ song, onDone }) {
           </div>
           <div className="panel">
             <h3>Dica de execução</h3>
-            <p className="small">Trechos com confiança baixa merecem atenção primeiro. Depois de avaliar, o sistema agenda a próxima revisão e destaca o que ficou fraco.</p>
+            <p className="small">Comece pelos trechos que saíram pior da última vez, devagar e com o metrônomo se precisar. Depois de avaliar, o app marca o próximo ensaio e destaca o que ficou fraco.</p>
           </div>
         </aside>
       </div>
@@ -202,12 +211,13 @@ function Rate({ song, onDone }) {
 }
 
 function Result({ song, result, onAgain }) {
-  const title = result.avg >= 4 ? 'Memória consolidada.' : result.avg >= 3 ? 'Bom ensaio.' : 'Volta mais cedo.';
-  const sub = result.avg >= 4 ? 'Excelente! Essa música está firme.' : result.avg >= 3 ? 'Bom trabalho — continue no ritmo.' : 'Tudo bem: revisões mais cedo aceleram a fixação.';
+  const title = result.grade >= 4 ? 'Música firme.' : result.grade === 3 ? 'Bom ensaio.' : result.grade === 2 ? 'Quase lá.' : 'Volta logo.';
+  const sub = result.grade >= 4 ? 'Saiu solta: ela pode descansar mais tempo.' : result.grade === 3 ? 'Bom trabalho — continue no ritmo.'
+    : result.grade === 2 ? 'Chegou ao fim com tropeços; o próximo ensaio vem mais cedo.' : 'Tudo bem: ensaiar de novo amanhã é o que mais ajuda agora.';
   return (
     <>
       <section className="spot result">
-        <p className="eyebrow">{song ? song.title + ' · ' : ''}<b>nota média {result.avg.toFixed(1).replace('.', ',')} / 5</b></p>
+        <p className="eyebrow">{song ? song.title + ' · ' : ''}<b>nota da música: {gradeLabel(result.grade).toLowerCase()}</b></p>
         <div className="spot-title-wrap"><h2 className="spot-title" tabIndex={-1} data-autofocus>{title}</h2></div>
         <p className="spot-who">{sub} {result.recommendation}.</p>
         <div className="spot-cta">
@@ -216,19 +226,19 @@ function Result({ song, result, onAgain }) {
         </div>
       </section>
       <Stats label="Resultado" items={[
-        { label: 'Próxima revisão', value: formatDayShort(result.due) },
+        { label: 'Próximo ensaio', value: formatDayShort(result.due) },
         { label: 'Intervalo', value: formatInterval(result.interval) },
         { label: 'Domínio estimado', value: result.mastery + '%' },
-        { label: 'Facilidade', value: result.ease.toFixed(2).replace('.', ',') }
+        { label: 'Dificuldade', value: result.difficulty.toFixed(1).replace('.', ','), unit: '/ 10' }
       ]} />
       {result.weak.length > 0 && (
         <section className="block">
           <SectionTitle>Precisam de atenção</SectionTitle>
-          <div className="chips">{result.weak.map((w) => <span key={w.id} className="chip chip-hot">{w.name} · {w.quality}/5</span>)}</div>
-          <p className="muted small">Prática deliberada: no próximo estudo, comece por esses trechos, logo além da sua zona de conforto.</p>
+          <div className="chips">{result.weak.map((w) => <span key={w.id} className="chip chip-hot">{w.name} · {gradeLabel(w.grade).toLowerCase()}</span>)}</div>
+          <p className="muted small">Prática deliberada: no próximo ensaio, comece por esses trechos, devagar, e só então suba o andamento.</p>
         </section>
       )}
-      <p className="muted small center">Intervalo anterior: {formatInterval(result.prevInterval)} → novo: {formatInterval(result.interval)} · revisões bem-sucedidas: {result.reps} · lapsos: {result.lapses}</p>
+      <p className="muted small center">Intervalo anterior: {formatInterval(result.prevInterval)} → novo: {formatInterval(result.interval)} · estabilidade: {formatInterval(Math.round(result.stability))} · ensaios: {result.reps} · vezes que não saiu: {result.lapses}</p>
     </>
   );
 }
