@@ -6,7 +6,7 @@
 let ctx = null;
 
 function audio() {
-  const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+  const AC = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
   if (!AC) return null;
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') ctx.resume();

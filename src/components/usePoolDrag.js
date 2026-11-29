@@ -15,7 +15,10 @@ const TOUCH_SLOP = 8;
 export function usePoolDrag({ listRef, zoneRef, onDrop }) {
   const [drag, setDragState] = useState(null); // { songId, label, x, y, index }
   const current = useRef(null);
-  const setDrag = (next) => { current.current = next; setDragState(next); };
+  const setDrag = (next) => {
+    current.current = next;
+    setDragState(next);
+  };
   const pending = useRef(null);
   const dragging = useRef(null);
   const justDragged = useRef(false);
@@ -51,7 +54,10 @@ export function usePoolDrag({ listRef, zoneRef, onDrop }) {
       if (p && e.pointerId === p.pointerId) {
         const dist = Math.hypot(e.clientX - p.x, e.clientY - p.y);
         if (p.type === 'mouse' && dist > MOUSE_THRESHOLD) begin(p, e.clientX, e.clientY);
-        else if (p.type !== 'mouse' && dist > TOUCH_SLOP) { clearTimeout(p.timer); pending.current = null; }
+        else if (p.type !== 'mouse' && dist > TOUCH_SLOP) {
+          clearTimeout(p.timer);
+          pending.current = null;
+        }
         return;
       }
       const d = dragging.current;
@@ -65,18 +71,26 @@ export function usePoolDrag({ listRef, zoneRef, onDrop }) {
     };
     const up = (e) => {
       const p = pending.current;
-      if (p && e.pointerId === p.pointerId) { clearTimeout(p.timer); pending.current = null; return; }
+      if (p && e.pointerId === p.pointerId) {
+        clearTimeout(p.timer);
+        pending.current = null;
+        return;
+      }
       const d = dragging.current;
       if (!d || e.pointerId !== d.pointerId) return;
       dragging.current = null;
       justDragged.current = true;
-      setTimeout(() => { justDragged.current = false; }, 0);
+      setTimeout(() => {
+        justDragged.current = false;
+      }, 0);
       const cur = current.current;
       setDrag(null);
       if (cur && cur.index != null && e.type === 'pointerup') onDrop(cur.songId, cur.index);
     };
     // Enquanto arrasta no toque, impede a rolagem nativa da página.
-    const block = (e) => { if (dragging.current) e.preventDefault(); };
+    const block = (e) => {
+      if (dragging.current) e.preventDefault();
+    };
     window.addEventListener('pointermove', move, { passive: false });
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
@@ -105,10 +119,15 @@ export function usePoolDrag({ listRef, zoneRef, onDrop }) {
       pending.current = p;
     },
     onClick: (e) => {
-      if (justDragged.current) { e.preventDefault(); return; }
+      if (justDragged.current) {
+        e.preventDefault();
+        return;
+      }
       onTap();
     },
-    onContextMenu: (e) => { if (dragging.current || pending.current) e.preventDefault(); }
+    onContextMenu: (e) => {
+      if (dragging.current || pending.current) e.preventDefault();
+    }
   });
 
   return { drag, sourceProps };

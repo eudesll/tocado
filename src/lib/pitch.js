@@ -10,8 +10,8 @@
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const NOTE_NAMES_PT = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
 
-const MIN_FREQ = 60;    // abaixo do Si0 de um baixo de 5 cordas, folga para vozes graves
-const MAX_FREQ = 1400;  // acima do Fá6 de um soprano
+const MIN_FREQ = 60; // abaixo do Si0 de um baixo de 5 cordas, folga para vozes graves
+const MAX_FREQ = 1400; // acima do Fá6 de um soprano
 const SILENCE_RMS = 0.01;
 const PEAK_RATIO = 0.9;
 
@@ -63,7 +63,7 @@ export function detectPitch(buf, sampleRate) {
   const b = nsdf[chosen];
   const c = nsdf[chosen + 1];
   const denom = a - 2 * b + c;
-  const shift = denom === 0 ? 0 : 0.5 * (a - c) / denom;
+  const shift = denom === 0 ? 0 : (0.5 * (a - c)) / denom;
   const period = chosen + shift;
   const clarity = Math.min(1, b - 0.25 * (a - c) * shift);
   const freq = sampleRate / period;

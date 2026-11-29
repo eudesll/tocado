@@ -24,18 +24,33 @@ export function GuitarDiagram({ voicing, rootPc, symbol }) {
   const words = frets.map((f, s) => STRING_LABEL[s] + ' corda ' + (f < 0 ? 'abafada' : f === 0 ? 'solta' : 'casa ' + f)).join(', ');
 
   return (
-    <svg className="gdiagram" viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={symbol + ': ' + words + (barre ? ', pestana na casa ' + barre.fret : '')}>
+    <svg
+      className="gdiagram"
+      viewBox={'0 0 ' + W + ' ' + H}
+      role="img"
+      aria-label={symbol + ': ' + words + (barre ? ', pestana na casa ' + barre.fret : '')}
+    >
       {/* Pestana fixa (traste zero) ou número da casa inicial */}
-      {open
-        ? <rect x={x(0) - 1} y={top - 4} width={x(5) - x(0) + 2} height="4" rx="1" className="g-nut" />
-        : <text x={left - 10} y={y(start) + 4} className="g-fretnum" textAnchor="end">{start}ª</text>}
+      {open ? (
+        <rect x={x(0) - 1} y={top - 4} width={x(5) - x(0) + 2} height="4" rx="1" className="g-nut" />
+      ) : (
+        <text x={left - 10} y={y(start) + 4} className="g-fretnum" textAnchor="end">
+          {start}ª
+        </text>
+      )}
       {Array.from({ length: rows + 1 }, (_, r) => (
         <line key={'f' + r} x1={x(0)} x2={x(5)} y1={top + r * rowH} y2={top + r * rowH} className="g-fret" />
       ))}
-      {frets.map((_, s) => <line key={'s' + s} x1={x(s)} x2={x(s)} y1={top} y2={top + rows * rowH} className="g-string" />)}
-      {frets.map((f, s) => (f > 0 ? null : (
-        <text key={'m' + s} x={x(s)} y={top - 10} textAnchor="middle" className={f < 0 ? 'g-mute' : 'g-open'}>{f < 0 ? '×' : '○'}</text>
-      )))}
+      {frets.map((_, s) => (
+        <line key={'s' + s} x1={x(s)} x2={x(s)} y1={top} y2={top + rows * rowH} className="g-string" />
+      ))}
+      {frets.map((f, s) =>
+        f > 0 ? null : (
+          <text key={'m' + s} x={x(s)} y={top - 10} textAnchor="middle" className={f < 0 ? 'g-mute' : 'g-open'}>
+            {f < 0 ? '×' : '○'}
+          </text>
+        )
+      )}
       {barre && (
         <rect x={x(barre.from) - 8} y={y(barre.fret) - 8} width={x(barre.to) - x(barre.from) + 16} height="16" rx="8" className="g-barre" />
       )}
@@ -64,11 +79,27 @@ export function PianoDiagram({ midis, rootPc, labels }) {
   const on = new Set(midis);
   const label = (m) => (labels && labels[m]) || '';
   return (
-    <svg className="piano" viewBox={'0 0 ' + W + ' ' + (H + 20)} role="img" aria-label={'Teclado com as notas ' + midis.map(label).join(', ')}>
+    <svg
+      className="piano"
+      viewBox={'0 0 ' + W + ' ' + (H + 20)}
+      role="img"
+      aria-label={'Teclado com as notas ' + midis.map(label).join(', ')}
+    >
       {whites.map((m, i) => (
         <g key={m}>
-          <rect x={1 + i * ww} y="1" width={ww - 1} height={H} rx="3" className={'p-white' + (on.has(m) ? (m % 12 === rootPc ? ' p-root' : ' p-on') : '')} />
-          {on.has(m) && <text x={1 + i * ww + ww / 2 - 0.5} y={H - 8} textAnchor="middle" className="p-label">{label(m)}</text>}
+          <rect
+            x={1 + i * ww}
+            y="1"
+            width={ww - 1}
+            height={H}
+            rx="3"
+            className={'p-white' + (on.has(m) ? (m % 12 === rootPc ? ' p-root' : ' p-on') : '')}
+          />
+          {on.has(m) && (
+            <text x={1 + i * ww + ww / 2 - 0.5} y={H - 8} textAnchor="middle" className="p-label">
+              {label(m)}
+            </text>
+          )}
         </g>
       ))}
       {whites.map((m, i) => {
@@ -77,8 +108,19 @@ export function PianoDiagram({ midis, rootPc, labels }) {
         const bm = m + 1;
         return (
           <g key={'b' + bm}>
-            <rect x={1 + i * ww + ww * 0.66} y="1" width={ww * 0.68} height={H * 0.6} rx="2.5" className={'p-black' + (on.has(bm) ? (bm % 12 === rootPc ? ' p-root' : ' p-on') : '')} />
-            {on.has(bm) && <text x={1 + i * ww + ww} y={H + 15} textAnchor="middle" className="p-label p-label-out">{label(bm)}</text>}
+            <rect
+              x={1 + i * ww + ww * 0.66}
+              y="1"
+              width={ww * 0.68}
+              height={H * 0.6}
+              rx="2.5"
+              className={'p-black' + (on.has(bm) ? (bm % 12 === rootPc ? ' p-root' : ' p-on') : '')}
+            />
+            {on.has(bm) && (
+              <text x={1 + i * ww + ww} y={H + 15} textAnchor="middle" className="p-label p-label-out">
+                {label(bm)}
+              </text>
+            )}
           </g>
         );
       })}

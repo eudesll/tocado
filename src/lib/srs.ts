@@ -15,12 +15,14 @@
  * (open-spaced-repetition). Os cartões antigos, do SM-2, são convertidos
  * refazendo o histórico com o FSRS (ver fromSm2).
  * ========================================================================= */
+import type { Card, DayIndex, Grade } from './types.ts';
+
 export const MS_PER_DAY = 86400000;
 
 /** Parâmetros padrão do FSRS-6 (w0…w20). */
 export const DEFAULT_W = [
-  0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796,
-  1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542
+  0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729,
+  0.5425, 0.0912, 0.0658, 0.1542
 ];
 /** Chance de a música sair bem no dia do ensaio marcado. */
 export const DESIRED_RETENTION = 0.9;
@@ -32,16 +34,16 @@ export const GRADES = [
   { value: 3, label: 'Saiu bem', hint: 'Tocou e cantou com segurança, pequenos deslizes.' },
   { value: 4, label: 'Fluente', hint: 'Saiu solto, com espaço para interpretar.' }
 ];
-export const gradeLabel = (g) => (GRADES[clampGrade(g) - 1] || GRADES[2]).label;
+export const gradeLabel = (g: number): string => (GRADES[clampGrade(g) - 1] || GRADES[2]).label;
 
 const W = DEFAULT_W;
 const DECAY = -W[20];
 const FACTOR = Math.pow(0.9, 1 / DECAY) - 1;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const round = (v, d) => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const round = (v: number, d: number): number => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
 
-export function clampGrade(g) {
-  return clamp(Math.round(Number(g) || 1), 1, 4);
+export function clampGrade(g: unknown): Grade {
+  return clamp(Math.round(Number(g) || 1), 1, 4) as Grade;
 }
 
 /**
@@ -49,57 +51,57 @@ export function clampGrade(g) {
  * Evita o deslocamento de um dia em fusos extremos: toda a aplicação usa
  * o mesmo índice e o formata novamente em UTC (ver formatDay no app).
  */
-export function dayIndex(date) {
+export function dayIndex(date?: Date | string | number | null): DayIndex {
   var d = date ? new Date(date) : new Date();
   if (isNaN(d.getTime())) return todayIndex();
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_PER_DAY);
 }
 
-export function todayIndex() {
+export function todayIndex(): DayIndex {
   return dayIndex(new Date());
 }
 
-export function addDays(dayIdx, n) {
+export function addDays(dayIdx: DayIndex, n: number): DayIndex {
   return dayIdx + n;
 }
 
 /* ---------- Fórmulas do FSRS ---------- */
 
 /** Recuperabilidade: chance de sair bem depois de t dias com estabilidade S. */
-export function retrievability(elapsedDays, stability) {
+export function retrievability(elapsedDays: number, stability: number): number {
   if (!(stability > 0)) return 0;
-  return Math.pow(1 + FACTOR * Math.max(0, elapsedDays) / stability, DECAY);
+  return Math.pow(1 + (FACTOR * Math.max(0, elapsedDays)) / stability, DECAY);
 }
 
-const initStability = (g) => Math.max(0.001, W[g - 1]);
-const initDifficultyRaw = (g) => W[4] - Math.exp(W[5] * (g - 1)) + 1;
-const initDifficulty = (g) => clamp(initDifficultyRaw(g), 1, 10);
+const initStability = (g: Grade): number => Math.max(0.001, W[g - 1]);
+const initDifficultyRaw = (g: Grade): number => W[4] - Math.exp(W[5] * (g - 1)) + 1;
+const initDifficulty = (g: Grade): number => clamp(initDifficultyRaw(g), 1, 10);
 
-function nextDifficulty(d, g) {
+function nextDifficulty(d: number, g: Grade): number {
   const delta = -W[6] * (g - 3);
-  const damped = d + (10 - d) * delta / 9; // amortecimento linear perto de 10
+  const damped = d + ((10 - d) * delta) / 9; // amortecimento linear perto de 10
   return clamp(W[7] * initDifficultyRaw(4) + (1 - W[7]) * damped, 1, 10); // volta à média
 }
 
-function recallStability(d, s, r, g) {
+function recallStability(d: number, s: number, r: number, g: Grade): number {
   const hard = g === 2 ? W[15] : 1;
   const easy = g === 4 ? W[16] : 1;
   return s * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(s, -W[9]) * (Math.exp((1 - r) * W[10]) - 1) * hard * easy);
 }
 
-function forgetStability(d, s, r) {
+function forgetStability(d: number, s: number, r: number): number {
   const longTerm = W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]);
   return Math.min(longTerm, s / Math.exp(W[17] * W[18]));
 }
 
-function sameDayStability(s, g) {
+function sameDayStability(s: number, g: Grade): number {
   let inc = Math.exp(W[17] * (g - 3 + W[18])) * Math.pow(s, -W[19]);
   if (g >= 2) inc = Math.max(1, inc);
   return s * inc;
 }
 
 /** Dias até a recuperabilidade cair à retenção desejada. */
-export function nextInterval(stability, retention) {
+export function nextInterval(stability: number, retention?: number): number {
   const r = retention || DESIRED_RETENTION;
   const days = (stability / FACTOR) * (Math.pow(r, 1 / DECAY) - 1);
   return clamp(Math.round(days), 1, MAX_INTERVAL);
@@ -108,17 +110,17 @@ export function nextInterval(stability, retention) {
 /* ---------- Cartões ---------- */
 
 /** Cria o cartão de agendamento inicial de uma música. */
-export function newCard(songId) {
+export function newCard(songId?: string | null): Card {
   return {
     songId: songId || null,
-    stability: 0,       // dias até a chance de sair bem cair a 90%
-    difficulty: 0,      // 1–10; 0 = ainda sem ensaio
-    interval: 0,        // dias entre o último ensaio e o próximo
-    reps: 0,            // ensaios registrados
-    lapses: 0,          // vezes em que a música "não saiu"
-    due: todayIndex(),  // dia (índice) do próximo ensaio
-    lastReview: null,   // dia (índice) do último ensaio
-    history: []         // [{ day, grade, interval, stability, difficulty, r }]
+    stability: 0, // dias até a chance de sair bem cair a 90%
+    difficulty: 0, // 1–10; 0 = ainda sem ensaio
+    interval: 0, // dias entre o último ensaio e o próximo
+    reps: 0, // ensaios registrados
+    lapses: 0, // vezes em que a música "não saiu"
+    due: todayIndex(), // dia (índice) do próximo ensaio
+    lastReview: null, // dia (índice) do último ensaio
+    history: [] // [{ day, grade, interval, stability, difficulty, r }]
   };
 }
 
@@ -128,7 +130,7 @@ export function newCard(songId) {
  * @param {number} grade   1 Não saiu · 2 Com tropeços · 3 Saiu bem · 4 Fluente
  * @param {number} [reviewDay] dia do ensaio (índice); padrão: hoje
  */
-export function schedule(card, grade, reviewDay) {
+export function schedule(card: Card | null | undefined, grade: unknown, reviewDay?: DayIndex): Card {
   const g = clampGrade(grade);
   const day = typeof reviewDay === 'number' ? reviewDay : todayIndex();
   const base = card || newCard(null);
@@ -171,18 +173,18 @@ export function schedule(card, grade, reviewDay) {
  * trecho que "não saiu" limita a música a "com tropeços" (2) — ela chegou ao
  * fim, só que não inteira.
  */
-export function songGrade(grades) {
+export function songGrade(grades: readonly number[] | null | undefined): Grade {
   const list = (grades || []).map(clampGrade);
   if (!list.length) return 3;
-  const avg = clampGrade(list.reduce((a, g) => a + g, 0) / list.length);
-  return list.includes(1) ? Math.min(avg, 2) : avg;
+  const avg = clampGrade(list.reduce((a: number, g: number) => a + g, 0) / list.length);
+  return list.includes(1) ? (Math.min(avg, 2) as Grade) : avg;
 }
 
 /** Confiança do trecho (escala 1–5 usada nas listas) para cada nota. */
-export const CONFIDENCE_OF_GRADE = { 1: 1, 2: 2, 3: 4, 4: 5 };
+export const CONFIDENCE_OF_GRADE: Record<Grade, number> = { 1: 1, 2: 2, 3: 4, 4: 5 };
 
 /** Nota do SM-2 (0–5) para a nota do FSRS (1–4). */
-export function gradeFromSm2(quality) {
+export function gradeFromSm2(quality: unknown): Grade {
   const q = Math.round(Number(quality) || 0);
   return q <= 2 ? 1 : q === 3 ? 2 : q === 4 ? 3 : 4;
 }
@@ -192,26 +194,28 @@ export function gradeFromSm2(quality) {
  * Sem histórico, mantém só a data marcada; com histórico, nunca adia o
  * ensaio que o SM-2 já tinha marcado.
  */
-export function fromSm2(old) {
-  const fresh = { ...newCard(old && old.songId), due: old && Number.isFinite(old.due) ? old.due : todayIndex() };
+export function fromSm2(old: { songId?: string | null; due?: number; history?: { day: number; quality: number }[] } | null): Card {
+  const plannedDue: DayIndex = old && typeof old.due === 'number' && Number.isFinite(old.due) ? old.due : todayIndex();
+  const fresh: Card = { ...newCard(old && old.songId), due: plannedDue };
   const hist = old && Array.isArray(old.history) ? old.history.slice().sort((a, b) => a.day - b.day) : [];
   if (!hist.length) return fresh;
-  const card = hist.reduce((c, h) => schedule(c, gradeFromSm2(h.quality), h.day), fresh);
+  const card = hist.reduce((c: Card, h) => schedule(c, gradeFromSm2(h.quality), h.day), fresh);
   // Nunca adia um ensaio já marcado pelo SM-2: fica a data mais cedo das duas.
-  if (card.due > fresh.due && fresh.due >= card.lastReview) {
-    return { ...card, due: fresh.due, interval: Math.max(1, fresh.due - card.lastReview) };
+  const last = card.lastReview;
+  if (last != null && card.due > plannedDue && plannedDue >= last) {
+    return { ...card, due: plannedDue, interval: Math.max(1, plannedDue - last) };
   }
   return card;
 }
 
 /** Músicas cujo ensaio está pendente (due <= hoje). */
-export function isDue(card, day) {
+export function isDue(card: Pick<Card, 'due'> | null | undefined, day?: DayIndex): boolean {
   if (!card) return false;
   return (card.due == null ? 0 : card.due) <= (typeof day === 'number' ? day : todayIndex());
 }
 
 /** Rótulo legível para o intervalo (ex.: "3 dias", "1 mês"). */
-export function formatInterval(days) {
+export function formatInterval(days: number): string {
   if (days <= 0) return 'hoje';
   if (days === 1) return '1 dia';
   if (days < 30) return days + ' dias';
@@ -219,12 +223,12 @@ export function formatInterval(days) {
     var meses = Math.round(days / 30);
     return meses + (meses === 1 ? ' mês' : ' meses');
   }
-  var anos = Math.round(days / 365 * 10) / 10;
+  var anos = Math.round((days / 365) * 10) / 10;
   return anos + (anos === 1 ? ' ano' : ' anos');
 }
 
 /** Chance (0–1) de a música sair bem hoje. */
-export function currentRetrievability(card, day) {
+export function currentRetrievability(card: Card | null | undefined, day?: DayIndex): number {
   if (!card || card.lastReview == null || !(card.stability > 0)) return 0;
   const today = typeof day === 'number' ? day : todayIndex();
   return retrievability(today - card.lastReview, card.stability);
@@ -236,7 +240,7 @@ export function currentRetrievability(card, day) {
  * A firmeza pesa mais porque, logo depois de um ensaio, a chance é sempre
  * perto de 100% — mesmo quando a música mal saiu.
  */
-export function mastery(card, day) {
+export function mastery(card: Card | null | undefined, day?: DayIndex): number {
   if (!card || !card.reps || !(card.stability > 0)) return 0;
   const r = currentRetrievability(card, day);
   const firm = Math.min(1, Math.log(1 + card.stability) / Math.log(1 + 120));
@@ -244,7 +248,7 @@ export function mastery(card, day) {
 }
 
 /** Sugestão de próxima ação (usada na interface). */
-export function recommendation(card) {
+export function recommendation(card: Card | null | undefined): string {
   if (!card || !card.reps) return 'Começar a praticar';
   const m = mastery(card);
   if (m < 40) return 'Reforçar os trechos difíceis';

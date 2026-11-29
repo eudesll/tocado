@@ -7,7 +7,9 @@ function tone(freq, { n = 2048, harmonics = [1], noise = 0 } = {}) {
   const buf = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     let v = 0;
-    harmonics.forEach((amp, h) => { v += amp * Math.sin(2 * Math.PI * freq * (h + 1) * i / SR); });
+    harmonics.forEach((amp, h) => {
+      v += amp * Math.sin((2 * Math.PI * freq * (h + 1) * i) / SR);
+    });
     buf[i] = 0.3 * v + noise * (Math.random() * 2 - 1);
   }
   return buf;
@@ -37,14 +39,22 @@ test('aguenta um pouco de ruído', () => {
 
 test('silêncio não vira nota', () => {
   assert.equal(detectPitch(new Float32Array(2048), SR), null);
-  assert.equal(detectPitch(tone(440).map((v) => v * 0.01), SR), null);
+  assert.equal(
+    detectPitch(
+      tone(440).map((v) => v * 0.01),
+      SR
+    ),
+    null
+  );
 });
 
 test('noteOf dá nome, oitava e desvio em cents', () => {
-  assert.deepEqual(
-    (({ name, namePt, octave, cents: c }) => ({ name, namePt, octave, c }))(noteOf(440)),
-    { name: 'A', namePt: 'Lá', octave: 4, c: 0 }
-  );
+  assert.deepEqual((({ name, namePt, octave, cents: c }) => ({ name, namePt, octave, c }))(noteOf(440)), {
+    name: 'A',
+    namePt: 'Lá',
+    octave: 4,
+    c: 0
+  });
   const flat = noteOf(440 * Math.pow(2, -10 / 1200));
   assert.equal(flat.name, 'A');
   assert.equal(flat.cents, -10);

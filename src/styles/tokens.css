@@ -31,11 +31,11 @@
   --border-strong: rgba(26, 23, 18, .2);
   --text: #1a1712;
   --text-soft: #3a342a;
-  --muted: #6b6355;
+  --muted: #655d50;
 
-  --accent: #c9441d;
-  --accent-hover: #b23a17;
-  --accent-soft: rgba(201, 68, 29, .1);
+  --accent: #ad3814;
+  --accent-hover: #962f10;
+  --accent-soft: rgba(173, 56, 20, .1);
   --on-accent: #fff7f2;
   --danger: #a3271b;
   --danger-soft: rgba(163, 39, 27, .1);

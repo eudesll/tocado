@@ -2,16 +2,31 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { chordInfo, parseChord, guitarVoicings, voicingMidi } from '../src/lib/chords.js';
 
-const shapes = (c) => { const p = parseChord(c); return guitarVoicings(p.root, p.quality, 4).map((v) => v.frets.map((f) => (f < 0 ? 'x' : f)).join('')); };
+const shapes = (c) => {
+  const p = parseChord(c);
+  return guitarVoicings(p.root, p.quality, 4).map((v) => v.frets.map((f) => (f < 0 ? 'x' : f)).join(''));
+};
 
 test('notas e nomes dos acordes', () => {
   const am7 = chordInfo('A', 'm7');
   assert.equal(am7.symbol, 'Am7');
   assert.equal(am7.namePt, 'Lá menor com sétima');
-  assert.deepEqual(am7.notes.map((n) => n.name), ['A', 'C', 'E', 'G']);
-  assert.deepEqual(chordInfo('F', '').notes.map((n) => n.namePt), ['Fá', 'Lá', 'Dó']);
-  assert.deepEqual(chordInfo('Bb', '7').notes.map((n) => n.name), ['Bb', 'D', 'F', 'Ab']);
-  assert.deepEqual(chordInfo('C', '°7').notes.map((n) => n.intervalName), ['tônica', '3ª menor', '5ª diminuta', '7ª diminuta']);
+  assert.deepEqual(
+    am7.notes.map((n) => n.name),
+    ['A', 'C', 'E', 'G']
+  );
+  assert.deepEqual(
+    chordInfo('F', '').notes.map((n) => n.namePt),
+    ['Fá', 'Lá', 'Dó']
+  );
+  assert.deepEqual(
+    chordInfo('Bb', '7').notes.map((n) => n.name),
+    ['Bb', 'D', 'F', 'Ab']
+  );
+  assert.deepEqual(
+    chordInfo('C', '°7').notes.map((n) => n.intervalName),
+    ['tônica', '3ª menor', '5ª diminuta', '7ª diminuta']
+  );
 });
 
 test('lê cifras em várias grafias', () => {

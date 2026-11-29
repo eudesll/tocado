@@ -10,12 +10,7 @@
  * ========================================================================= */
 import { getJson } from './http.js';
 
-const ORIGINS = [
-  'https://www.youtube.com',
-  'https://youtube.com',
-  'https://www.youtube-nocookie.com',
-  'https://youtube-nocookie.com'
-];
+const ORIGINS = ['https://www.youtube.com', 'https://youtube.com', 'https://www.youtube-nocookie.com', 'https://youtube-nocookie.com'];
 
 export function parseVideoId(input) {
   var s = String(input || '').trim();
@@ -25,8 +20,12 @@ export function parseVideoId(input) {
   return m ? m[1] : null;
 }
 
-export function watchUrl(id) { return 'https://www.youtube.com/watch?v=' + id; }
-export function thumbUrl(id) { return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; }
+export function watchUrl(id) {
+  return 'https://www.youtube.com/watch?v=' + id;
+}
+export function thumbUrl(id) {
+  return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+}
 export function searchUrl(query) {
   return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query);
 }
@@ -44,15 +43,19 @@ export function enrich(id) {
   return getJson('https://noembed.com/embed?url=' + encodeURIComponent(watchUrl(id)), {
     timeout: 8000,
     cacheTtl: 60 * 60 * 1000
-  }).then(function (d) {
-    return {
-      id: id,
-      url: watchUrl(id),
-      thumb: (d.thumbnail_url && d.thumbnail_url.replace(/\d+(\.\w+)$/, 'hqdefault$1')) || thumbUrl(id),
-      title: d.title || base.title,
-      channel: d.author_name || ''
-    };
-  }).catch(function () { return base; });
+  })
+    .then(function (d) {
+      return {
+        id: id,
+        url: watchUrl(id),
+        thumb: (d.thumbnail_url && d.thumbnail_url.replace(/\d+(\.\w+)$/, 'hqdefault$1')) || thumbUrl(id),
+        title: d.title || base.title,
+        channel: d.author_name || ''
+      };
+    })
+    .catch(function () {
+      return base;
+    });
 }
 
 export function enrichMany(ids) {

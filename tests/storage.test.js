@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'vitest';
 import assert from 'node:assert/strict';
-import * as Storage from '../src/lib/storage.js';
-import { SCHEMA_VERSION, defaultState } from '../src/lib/sanitize.js';
+import * as Storage from '../src/lib/storage.ts';
+import { SCHEMA_VERSION, defaultState } from '../src/lib/sanitize.ts';
 
 // O jsdom não tem IndexedDB: aqui o armazenamento usa o fallback em localStorage,
 // que segue o mesmo caminho de migração e sanitização.
@@ -12,13 +12,16 @@ test('sem IndexedDB, usa o localStorage', () => {
 });
 
 test('load migra dados v1, cria setlists e aplica sanitização', async () => {
-  localStorage.setItem(Storage.LEGACY_KEY, JSON.stringify({
-    version: 1,
-    singers: [{ id: 's1', name: 'Cantor', photo: 'javascript:alert(1)' }],
-    songs: [{ id: 'm1', title: 'Música', singerId: 's1', createdAt: '2026-02-01T10:00:00.000Z', lyrics: 'linha 1\nlinha 2' }],
-    sessions: [],
-    createdAt: '2026-02-01T10:00:00.000Z'
-  }));
+  localStorage.setItem(
+    Storage.LEGACY_KEY,
+    JSON.stringify({
+      version: 1,
+      singers: [{ id: 's1', name: 'Cantor', photo: 'javascript:alert(1)' }],
+      songs: [{ id: 'm1', title: 'Música', singerId: 's1', createdAt: '2026-02-01T10:00:00.000Z', lyrics: 'linha 1\nlinha 2' }],
+      sessions: [],
+      createdAt: '2026-02-01T10:00:00.000Z'
+    })
+  );
   const state = await Storage.load();
   assert.equal(state.version, SCHEMA_VERSION);
   assert.deepEqual(state.setlists, []);

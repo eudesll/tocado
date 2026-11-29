@@ -1,5 +1,5 @@
 /* format.js — Datas, durações e rótulos de ensaio em português. */
-import { MS_PER_DAY, todayIndex, formatInterval } from './srs.js';
+import { MS_PER_DAY, todayIndex, formatInterval } from './srs.ts';
 
 export function formatDuration(min) {
   const total = Math.round(Number(min) * 60);
@@ -18,14 +18,19 @@ export function formatDateTime(iso) {
 export function formatDay(day) {
   if (day == null) return '—';
   return new Date(day * MS_PER_DAY).toLocaleDateString('pt-BR', {
-    timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric'
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
   });
 }
 
 /** Dia como data curta: "29 nov". */
 export function formatDayShort(day) {
-  return new Date(day * MS_PER_DAY).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'short' })
-    .replace('.', '').replace(' de ', ' ');
+  return new Date(day * MS_PER_DAY)
+    .toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+    .replace('.', '')
+    .replace(' de ', ' ');
 }
 
 export const daysUntil = (day) => day - todayIndex();
@@ -39,9 +44,15 @@ export function dueLabel(card) {
     // Depois de uma semana, a data diz mais que "400d".
     const since = new Date(card.due * MS_PER_DAY);
     const sameYear = since.getUTCFullYear() === new Date().getUTCFullYear();
-    return 'Atrasada desde ' + since.toLocaleDateString('pt-BR', sameYear
-      ? { timeZone: 'UTC', day: 'numeric', month: 'short' }
-      : { timeZone: 'UTC', month: 'short', year: 'numeric' }).replace('.', '');
+    return (
+      'Atrasada desde ' +
+      since
+        .toLocaleDateString(
+          'pt-BR',
+          sameYear ? { timeZone: 'UTC', day: 'numeric', month: 'short' } : { timeZone: 'UTC', month: 'short', year: 'numeric' }
+        )
+        .replace('.', '')
+    );
   }
   if (diff === 0) return 'Para hoje';
   return 'Em ' + formatInterval(diff);

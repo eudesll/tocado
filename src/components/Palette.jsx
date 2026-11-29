@@ -27,7 +27,9 @@ export function Palette({ commands, onClose }) {
     };
   }, []);
 
-  useEffect(() => { setIndex(0); }, [query]);
+  useEffect(() => {
+    setIndex(0);
+  }, [query]);
 
   useEffect(() => {
     const el = list.current && list.current.querySelector('[aria-selected="true"]');
@@ -42,15 +44,33 @@ export function Palette({ commands, onClose }) {
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); setIndex((i) => (results.length ? (i + 1) % results.length : 0)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => (results.length ? (i - 1 + results.length) % results.length : 0)); }
-    else if (e.key === 'Enter') { e.preventDefault(); run(index); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setIndex((i) => (results.length ? (i + 1) % results.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIndex((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      run(index);
+    }
   };
 
   let lastGroup = null;
   return (
-    <div className="palette-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    // Clicar fora fecha (atalho de mouse); Esc faz o mesmo pelo teclado.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className="palette-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {/* O diálogo concentra as setas/Enter do combobox, que é quem tem o foco. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div className="palette" role="dialog" aria-modal="true" aria-label="Comandos e busca" onKeyDown={onKeyDown}>
         <div className="palette-field">
           <Icon name="search" />
@@ -74,10 +94,17 @@ export function Palette({ commands, onClose }) {
         <ul className="palette-list" id="paletteList" role="listbox" aria-label="Resultados" ref={list}>
           {!results.length && <li className="palette-empty">Nada encontrado para essa busca.</li>}
           {results.map((item, i) => {
-            const header = item.group !== lastGroup ? <li className="palette-group" role="presentation" key={'g' + item.group}>{item.group}</li> : null;
+            const header =
+              item.group !== lastGroup ? (
+                <li className="palette-group" role="presentation" key={'g' + item.group}>
+                  {item.group}
+                </li>
+              ) : null;
             lastGroup = item.group;
             return [
               header,
+              // Opções do listbox: o teclado chega a elas pelo combobox (setas + Enter).
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
                 key={item.group + item.label + i}
                 id={'paletteOpt' + i}
@@ -95,9 +122,16 @@ export function Palette({ commands, onClose }) {
           })}
         </ul>
         <div className="palette-foot" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
-          <span><kbd>Enter</kbd> abrir</span>
-          <span><kbd>Esc</kbd> fechar</span>
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> navegar
+          </span>
+          <span>
+            <kbd>Enter</kbd> abrir
+          </span>
+          <span>
+            <kbd>Esc</kbd> fechar
+          </span>
         </div>
       </div>
     </div>

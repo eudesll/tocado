@@ -16,7 +16,10 @@ export const VIEWS = {
 const BY_PATH = Object.fromEntries(Object.entries(VIEWS).map(([view, v]) => [v.path, view]));
 
 export function parseHash(hash) {
-  const parts = String(hash || '').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const parts = String(hash || '')
+    .replace(/^#\/?/, '')
+    .split('/')
+    .map(decodeURIComponent);
   const view = BY_PATH[parts[0] || ''] || 'dashboard';
   // Terceiro segmento: o trecho, em #/ensaios/MÚSICA/TRECHO.
   return { view, param: parts[1] || null, sub: parts[2] || null };

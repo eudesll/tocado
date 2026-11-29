@@ -1,7 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as SRS from '../src/lib/srs.js';
-
+import * as SRS from '../src/lib/srs.ts';
 
 test('dayIndex usa o dia do calendário local, ancorado em UTC', () => {
   const early = new Date(2026, 0, 15, 0, 5);
@@ -24,8 +23,14 @@ test('newCard começa sem estabilidade e pendente hoje', () => {
 test('primeiro ensaio usa a estabilidade inicial de cada nota', () => {
   const day = 20000;
   const s = [1, 2, 3, 4].map((g) => SRS.schedule(SRS.newCard('x'), g, day));
-  assert.deepEqual(s.map((c) => c.stability), [0.212, 1.293, 2.307, 8.296]);
-  assert.deepEqual(s.map((c) => c.interval), [1, 1, 2, 8]);
+  assert.deepEqual(
+    s.map((c) => c.stability),
+    [0.212, 1.293, 2.307, 8.296]
+  );
+  assert.deepEqual(
+    s.map((c) => c.interval),
+    [1, 1, 2, 8]
+  );
   // Nota melhor → música mais fácil.
   assert.ok(s[0].difficulty > s[1].difficulty && s[1].difficulty > s[2].difficulty && s[2].difficulty >= s[3].difficulty);
   // O primeiro "não saiu" não conta como lapso: a música ainda não estava firme.
@@ -107,7 +112,10 @@ test('domínio cresce com ensaios bons e recomendação reflete o estado', () =>
   assert.equal(SRS.mastery(card), 0);
   assert.equal(SRS.recommendation(card), 'Começar a praticar');
   let day = 20000;
-  for (let i = 0; i < 5; i++) { card = SRS.schedule(card, 3, day); day = card.due; }
+  for (let i = 0; i < 5; i++) {
+    card = SRS.schedule(card, 3, day);
+    day = card.due;
+  }
   assert.ok(SRS.mastery(card, card.lastReview) > 50);
   assert.equal(typeof SRS.recommendation(card), 'string');
 });

@@ -3,16 +3,14 @@ import assert from 'node:assert/strict';
 import { parse, records } from '../src/lib/csv.js';
 
 test('parse respeita aspas, vírgulas internas e CRLF', () => {
-  assert.deepEqual((parse('Construção,Chico Buarque\r\n"Águas, de Março",Djavan\r\n')), [
+  assert.deepEqual(parse('Construção,Chico Buarque\r\n"Águas, de Março",Djavan\r\n'), [
     ['Construção', 'Chico Buarque'],
     ['Águas, de Março', 'Djavan']
   ]);
 });
 
 test('parse desconsidera BOM e aspas escapadas', () => {
-  assert.deepEqual((parse('\uFEFF"Diz ""que"" sim",Maria Bethânia')), [
-    ['Diz "que" sim', 'Maria Bethânia']
-  ]);
+  assert.deepEqual(parse('\uFEFF"Diz ""que"" sim",Maria Bethânia'), [['Diz "que" sim', 'Maria Bethânia']]);
 });
 
 test('records ignora cabeçalho e linhas incompletas', () => {

@@ -28,7 +28,10 @@ export function Header({ view, dueCount, theme, onToggleTheme, onOpenPalette }) 
     if (!nav || !hl) return undefined;
     const place = () => {
       const el = nav.querySelector('[aria-current="page"]');
-      if (!el) { hl.style.opacity = '0'; return; }
+      if (!el) {
+        hl.style.opacity = '0';
+        return;
+      }
       hl.style.opacity = '';
       hl.style.width = el.offsetWidth + 'px';
       hl.style.transform = 'translateX(' + el.offsetLeft + 'px)';
@@ -57,21 +60,37 @@ export function Header({ view, dueCount, theme, onToggleTheme, onOpenPalette }) 
           <a key={item.view} href={hrefFor(item.view)} className="nav-item" aria-current={active === item.view ? 'page' : undefined}>
             <Icon name={item.icon} className="nav-icon" />
             <span>{item.label}</span>
-            {item.view === 'practice' && dueCount > 0 && <span className="badge" aria-label={dueCount + ' pendentes'}>{dueCount}</span>}
+            {item.view === 'practice' && dueCount > 0 && (
+              <span className="badge" aria-label={dueCount + ' pendentes'}>
+                {dueCount}
+              </span>
+            )}
           </a>
         ))}
       </nav>
       <div className="header-tools">
-        <button type="button" className="tool-btn" onClick={onOpenPalette} title="Buscar ou executar comando (Ctrl/⌘ + K)" aria-label="Buscar ou executar comando">
+        <button type="button" className="tool-btn" onClick={onOpenPalette} title="Buscar ou executar comando (Ctrl/⌘ + K)">
           <Icon name="search" />
+          <span className="sr-only">Buscar ou executar comando</span>
           <kbd className="tool-kbd">Ctrl K</kbd>
         </button>
-        <button type="button" className="tool-btn" onClick={onToggleTheme} aria-pressed={theme === 'dark'}
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={onToggleTheme}
+          aria-pressed={theme === 'dark'}
           title={'Tema ' + (theme === 'dark' ? 'palco (escuro)' : 'matinê (claro)') + ' — clique para alternar'}
-          aria-label={'Ativar tema ' + (theme === 'dark' ? 'claro' : 'escuro')}>
+          aria-label={'Ativar tema ' + (theme === 'dark' ? 'claro' : 'escuro')}
+        >
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
-        <a className="tool-btn" href={hrefFor('data')} aria-current={view === 'data' ? 'page' : undefined} title="Ajustes e dados" aria-label="Ajustes e dados">
+        <a
+          className="tool-btn"
+          href={hrefFor('data')}
+          aria-current={view === 'data' ? 'page' : undefined}
+          title="Ajustes e dados"
+          aria-label="Ajustes e dados"
+        >
           <Icon name="settings" />
         </a>
       </div>

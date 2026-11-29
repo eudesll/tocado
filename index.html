@@ -1,30 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Tocadô: organize seu repertório, monte setlists e ensaie com repetição espaçada — tudo local-first, funciona offline.">
-  <meta name="theme-color" content="#0b0a08" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f2eadc" media="(prefers-color-scheme: light)">
-  <title>Tocadô — repertório e ensaios</title>
-  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <script>
-    // Aplica o tema antes da primeira pintura, sem piscar claro/escuro.
-    (function () {
-      try {
-        var saved = localStorage.getItem('repertorio_theme');
-        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.setAttribute('data-theme', saved === 'dark' || saved === 'light' ? saved : (dark ? 'dark' : 'light'));
-      } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
-    })();
-  </script>
-</head>
-<body>
-  <div id="root"></div>
-  <noscript>O Tocadô precisa de JavaScript para funcionar.</noscript>
-  <script type="module" src="/src/main.jsx"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="Tocadô: organize seu repertório, monte setlists e ensaie com repetição espaçada — tudo local-first, funciona offline."
+    />
+    <meta name="theme-color" content="#0b0a08" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f2eadc" media="(prefers-color-scheme: light)" />
+    <title>Tocadô — repertório e ensaios</title>
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      // Aplica o tema antes da primeira pintura, sem piscar claro/escuro.
+      (function () {
+        try {
+          var saved = localStorage.getItem('repertorio_theme');
+          var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', saved === 'dark' || saved === 'light' ? saved : dark ? 'dark' : 'light');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>O Tocadô precisa de JavaScript para funcionar.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

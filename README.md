@@ -13,10 +13,31 @@ Requer Node.js 20 ou mais novo.
 ```bash
 npm install
 npm run dev       # desenvolvimento em http://localhost:5173
-npm test          # testes (Vitest + Testing Library)
+npm test          # testes unitários, de interface e auditoria axe (Vitest)
 npm run build     # gera o site em dist/
 npm run preview   # serve o build, com o service worker, em http://localhost:4173
 ```
+
+## Qualidade
+
+```bash
+npm run check       # tudo abaixo, menos o Playwright
+npm run lint        # ESLint: JS recomendado, React, hooks e acessibilidade (jsx-a11y)
+npm run format      # Prettier (JS, JSX, TS e JSON; CSS e Markdown mantêm o estilo compacto)
+npm run typecheck   # TypeScript estrito no núcleo de dados (src/lib/*.ts)
+npm run test:e2e    # Playwright no Chromium, desktop e celular, contra o build de produção
+```
+
+- **Acessibilidade**: o axe-core roda em cada tela nos testes de interface e, no Playwright,
+  no navegador real com contraste de cores nos dois temas. As capas usam OKLCH para manter
+  o mesmo contraste em todos os tons.
+- **Ponta a ponta**: cadastro sem internet, "Onde entra" e arrasto no setlist, ensaio pelo
+  teclado, dicionário de acordes, primeira visita sem recarregar e gravação ao fechar a página.
+  Os serviços externos ficam bloqueados nesses testes.
+- **TypeScript**: migração gradual — `types.ts`, `srs.ts`, `sanitize.ts` e `storage.ts` já são
+  tipados; as telas seguem em JSX.
+- **Diagnóstico**: erros (inclusive de serviços externos e de telas que quebram) ficam anotados
+  só no aparelho, em Ajustes → Diagnóstico, de onde dá para copiá-los num relato.
 
 ## Recursos
 
@@ -53,21 +74,23 @@ src/App.jsx               Casca: rotas, cabeçalho, paleta, atalhos e janelas
 src/views/                Telas (Hoje, Repertório, Setlists, Ensaios, Ficha, Método, Ajustes)
 src/forms/                Cadastros no holofote (música, cantor, setlist) e vídeos
 src/components/           Peças compartilhadas (ícones, capas, lista reordenável, modais…)
-src/state/                Estado e ações (store), avisos, rotas, tema e atualização
-src/lib/                  Domínio sem React: SM-2, validação, IndexedDB, CSV, HTTP e buscas
+src/state/                Estado (store), ações por assunto (actions/), avisos, rotas, tema e atualização
+src/lib/                  Domínio sem React: FSRS, validação, IndexedDB (TS), HTTP com cache, acordes, buscas
 src/styles/               CSS em uma camada só: tokens, base, casca, telas e cadastros
 src/assets/fonts/         Instrument Serif e Instrument Sans (woff2, OFL)
 src/sw-template.js        Modelo do service worker (o build gera dist/sw.js)
 scripts/precache-plugin.js  Lista os arquivos do build para o cache offline
 public/                   Ícones (aba e app instalado) e manifesto do PWA
-tests/                    Testes de domínio e de interface
+tests/                    Testes de domínio, de interface e auditoria axe (Vitest)
+e2e/                      Testes ponta a ponta (Playwright)
 ```
 
 ## Publicação
 
-Cada push na `main` roda os testes, gera o site e publica no GitHub Pages pelo workflow
-`.github/workflows/ci.yml`. No repositório, **Settings → Pages → Source** precisa estar em
-**GitHub Actions**. Pull requests só rodam testes e build.
+Cada push na `main` roda lint, formatação, tipos, testes e Playwright; só se tudo passar o
+site é gerado e publicado no GitHub Pages pelo workflow `.github/workflows/ci.yml`. No
+repositório, **Settings → Pages → Source** precisa estar em **GitHub Actions**. Pull requests
+rodam as verificações sem publicar.
 
 O service worker é gerado a cada build com a lista de arquivos e uma versão própria; quando há
 uma publicação nova, o app mostra "Nova versão disponível" em vez de trocar o código sozinho.

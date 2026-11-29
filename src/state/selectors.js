@@ -1,5 +1,5 @@
 /* selectors.js — Consultas derivadas do estado (sem efeitos colaterais). */
-import * as SRS from '../lib/srs.js';
+import * as SRS from '../lib/srs.ts';
 import { markLetter } from '../lib/music.js';
 
 export const getSong = (state, id) => state.songs.find((s) => s.id === id) || null;
@@ -29,7 +29,10 @@ export function computeStreak(state) {
   let day = SRS.todayIndex();
   if (!days.has(day)) day--;
   let count = 0;
-  while (days.has(day)) { count++; day--; }
+  while (days.has(day)) {
+    count++;
+    day--;
+  }
   return count;
 }
 
@@ -100,17 +103,27 @@ export function weakestUnits(state, limit) {
       if (!u || !u.name) return;
       const st = sectionStatus(u, today);
       if (st.confidence > 3 && !st.due) return;
-      units.push({ song, card, section: u, confidence: st.confidence, score: weakness(st), mastery: SRS.mastery(card), mark: markLetter(i) });
+      units.push({
+        song,
+        card,
+        section: u,
+        confidence: st.confidence,
+        score: weakness(st),
+        mastery: SRS.mastery(card),
+        mark: markLetter(i)
+      });
     });
   });
   units.sort((a, b) => a.score - b.score || a.mastery - b.mastery);
   const seen = new Set();
   units = units.filter((u) => (seen.has(u.song.id) ? false : (seen.add(u.song.id), true)));
   if (!units.length) {
-    dueSongs(state).slice(0, limit).forEach((song) => {
-      const card = cardOf(song);
-      units.push({ song, card, section: null, confidence: 0, mastery: SRS.mastery(card), mark: 'A' });
-    });
+    dueSongs(state)
+      .slice(0, limit)
+      .forEach((song) => {
+        const card = cardOf(song);
+        units.push({ song, card, section: null, confidence: 0, mastery: SRS.mastery(card), mark: 'A' });
+      });
   }
   return units.slice(0, limit);
 }
@@ -133,13 +146,20 @@ export function activityEvents(state, songId) {
 export function songSortValue(state, s, key) {
   const card = cardOf(s);
   switch (key) {
-    case 'singer': return singerName(state, s.singerId);
-    case 'genre': return s.genre || '';
-    case 'key': return s.key || '';
-    case 'duration': return Number(s.duration) || 0;
-    case 'review': return card.due;
-    case 'created': return Date.parse(s.createdAt) || 0;
-    default: return s.title || '';
+    case 'singer':
+      return singerName(state, s.singerId);
+    case 'genre':
+      return s.genre || '';
+    case 'key':
+      return s.key || '';
+    case 'duration':
+      return Number(s.duration) || 0;
+    case 'review':
+      return card.due;
+    case 'created':
+      return Date.parse(s.createdAt) || 0;
+    default:
+      return s.title || '';
   }
 }
 

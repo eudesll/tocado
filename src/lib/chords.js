@@ -9,10 +9,18 @@
  * ========================================================================= */
 
 export const ROOTS = [
-  { id: 'C', pc: 0, pt: 'Dó' }, { id: 'C#', pc: 1, pt: 'Dó#' }, { id: 'D', pc: 2, pt: 'Ré' },
-  { id: 'Eb', pc: 3, pt: 'Mi♭' }, { id: 'E', pc: 4, pt: 'Mi' }, { id: 'F', pc: 5, pt: 'Fá' },
-  { id: 'F#', pc: 6, pt: 'Fá#' }, { id: 'G', pc: 7, pt: 'Sol' }, { id: 'Ab', pc: 8, pt: 'Lá♭' },
-  { id: 'A', pc: 9, pt: 'Lá' }, { id: 'Bb', pc: 10, pt: 'Si♭' }, { id: 'B', pc: 11, pt: 'Si' }
+  { id: 'C', pc: 0, pt: 'Dó' },
+  { id: 'C#', pc: 1, pt: 'Dó#' },
+  { id: 'D', pc: 2, pt: 'Ré' },
+  { id: 'Eb', pc: 3, pt: 'Mi♭' },
+  { id: 'E', pc: 4, pt: 'Mi' },
+  { id: 'F', pc: 5, pt: 'Fá' },
+  { id: 'F#', pc: 6, pt: 'Fá#' },
+  { id: 'G', pc: 7, pt: 'Sol' },
+  { id: 'Ab', pc: 8, pt: 'Lá♭' },
+  { id: 'A', pc: 9, pt: 'Lá' },
+  { id: 'Bb', pc: 10, pt: 'Si♭' },
+  { id: 'B', pc: 11, pt: 'Si' }
 ];
 
 /**
@@ -42,8 +50,18 @@ export const QUALITIES = [
 ];
 
 const INTERVAL_NAMES = {
-  0: 'tônica', 2: '2ª maior', 3: '3ª menor', 4: '3ª maior', 5: '4ª justa', 6: '5ª diminuta', 7: '5ª justa',
-  8: '5ª aumentada', 9: '6ª maior', 10: '7ª menor', 11: '7ª maior', 14: '9ª maior'
+  0: 'tônica',
+  2: '2ª maior',
+  3: '3ª menor',
+  4: '3ª maior',
+  5: '4ª justa',
+  6: '5ª diminuta',
+  7: '5ª justa',
+  8: '5ª aumentada',
+  9: '6ª maior',
+  10: '7ª menor',
+  11: '7ª maior',
+  14: '9ª maior'
 };
 // No °7, o intervalo de 9 semitons é a 7ª diminuta.
 const intervalName = (q, i) => (q.id === '°7' && i === 9 ? '7ª diminuta' : INTERVAL_NAMES[i]);
@@ -58,7 +76,7 @@ export function notePt(name) {
 }
 
 /** Bemóis para tônicas com bemol, para Fá e para menores que pedem bemol. */
-function useFlats(root, q) {
+function prefersFlats(root, q) {
   if (root.id.includes('b') || root.id === 'F') return true;
   const minorish = /^m|°|b5/.test(q.id);
   return minorish && ['C', 'D', 'G'].includes(root.id);
@@ -72,12 +90,14 @@ export function chordInfo(rootId, qualityId) {
   const root = findRoot(rootId);
   const q = findQuality(qualityId);
   if (!root || !q) return null;
-  const names = useFlats(root, q) ? FLATS : SHARPS;
+  const names = prefersFlats(root, q) ? FLATS : SHARPS;
   const notes = q.intervals.map((i) => {
     const pc = (root.pc + i) % 12;
     return { pc, interval: i, name: i === 0 ? root.id : names[pc], intervalName: intervalName(q, i) };
   });
-  notes.forEach((n) => { n.namePt = notePt(n.name); });
+  notes.forEach((n) => {
+    n.namePt = notePt(n.name);
+  });
   return {
     root,
     quality: q,
@@ -89,11 +109,15 @@ export function chordInfo(rootId, qualityId) {
 
 /** Lê uma cifra digitada ("F#m7", "Bb7M", "C°", "Am7(b5)", "Gsus4"). */
 export function parseChord(text) {
-  const t = String(text || '').trim().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\s+/g, '');
+  const t = String(text || '')
+    .trim()
+    .replace(/♭/g, 'b')
+    .replace(/♯/g, '#')
+    .replace(/\s+/g, '');
   const m = /^([A-Ga-g])([#b]?)(.*)$/.exec(t);
   if (!m) return null;
   let rootId = m[1].toUpperCase() + m[2];
-  const enh = { 'Db': 'C#', 'D#': 'Eb', 'Gb': 'F#', 'G#': 'Ab', 'A#': 'Bb', 'Cb': 'B', 'Fb': 'E', 'E#': 'F', 'B#': 'C' };
+  const enh = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', 'G#': 'Ab', 'A#': 'Bb', Cb: 'B', Fb: 'E', 'E#': 'F', 'B#': 'C' };
   if (enh[rootId]) rootId = enh[rootId];
   let rest = m[3]
     .replace(/^(maj7|M7|7\+|Δ7?)$/, '7M')
@@ -140,14 +164,20 @@ export function guitarVoicings(rootId, qualityId, limit) {
     });
     const cur = new Array(6);
     const walk = (s) => {
-      if (s === 6) { consider(cur.slice()); return; }
-      for (const f of options[s]) { cur[s] = f; walk(s + 1); }
+      if (s === 6) {
+        consider(cur.slice());
+        return;
+      }
+      for (const f of options[s]) {
+        cur[s] = f;
+        walk(s + 1);
+      }
     };
     const consider = (frets) => {
       const played = frets.map((f, s) => (f < 0 ? null : TUNING[s] + f));
       const first = played.findIndex((p) => p != null);
-      if (first < 0 || first > 2) return;                     // no máximo 2 cordas graves abafadas
-      if (played[first] % 12 !== rootPc) return;               // baixo na tônica
+      if (first < 0 || first > 2) return; // no máximo 2 cordas graves abafadas
+      if (played[first] % 12 !== rootPc) return; // baixo na tônica
       const count = played.filter((p) => p != null).length;
       if (count < Math.min(4, info.notes.length + 1) && !(info.quality.id === '5' && count >= 2)) return;
       // Abafadas no meio das cordas tocadas: no máximo uma, e nunca junto de
@@ -175,7 +205,13 @@ export function guitarVoicings(rootId, qualityId, limit) {
         const idx = frets.map((f, s) => (f === minF ? s : -1)).filter((s) => s >= 0);
         if (idx.length < 2) return;
         const from = idx[0];
-        const to = frets.length - 1 - frets.slice().reverse().findIndex((f) => f >= minF);
+        const to =
+          frets.length -
+          1 -
+          frets
+            .slice()
+            .reverse()
+            .findIndex((f) => f >= minF);
         if (frets.slice(from, to + 1).some((f) => f <= 0)) return;
         fingers = fretted.length - idx.length + 1;
         if (fingers > 4) return;
@@ -184,8 +220,8 @@ export function guitarVoicings(rootId, qualityId, limit) {
       const key = frets.join(',');
       if (found.has(key)) return;
       const muted = frets.filter((f) => f < 0).length;
-      const score = minF * 1.2 + muted * 1.6 + inner * 4 + (maxF - minF) * 0.8 + fingers * 0.5
-        - opens * 0.6 - count * 0.4 + (first === 0 ? 0 : 0.6);
+      const score =
+        minF * 1.2 + muted * 1.6 + inner * 4 + (maxF - minF) * 0.8 + fingers * 0.5 - opens * 0.6 - count * 0.4 + (first === 0 ? 0 : 0.6);
       found.set(key, { frets, baseFret: minF, region: opens ? 0 : minF, barre, score });
     };
     walk(0);

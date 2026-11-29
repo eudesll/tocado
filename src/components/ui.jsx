@@ -6,17 +6,19 @@ import { getSinger, singerPhoto, cardOf, masteryOf, isDueSong, singerName } from
 import { hueOf } from '../lib/text.js';
 import { formatDuration, formatDayShort, daysUntil, dueLabel } from '../lib/format.js';
 import { CIRCLE_MAJOR, CIRCLE_MINOR, circleIndex, songKeyLabel, keyDisplayName } from '../lib/music.js';
-import { safeUrl } from '../lib/sanitize.js';
-import { todayIndex } from '../lib/srs.js';
+import { safeUrl } from '../lib/sanitize.ts';
+import { todayIndex } from '../lib/srs.ts';
 import { confidenceLabel } from '../lib/songKey.js';
 
 /** Dica discreta: aparece no hover/foco do ícone de informação. */
 export function Tip({ children }) {
   return (
-    <span className="tip" tabIndex={0} role="img" aria-label={'Dica: ' + children}>
+    <button type="button" className="tip" aria-label={'Dica: ' + children}>
       <Icon name="info" />
-      <span className="tip-body" role="tooltip">{children}</span>
-    </span>
+      <span className="tip-body" role="tooltip" aria-hidden="true">
+        {children}
+      </span>
+    </button>
   );
 }
 
@@ -36,7 +38,15 @@ export function MasteryRing({ value, size = 36 }) {
   return (
     <svg className="ring" viewBox="0 0 36 36" width={size} height={size} role="img" aria-label={'Domínio ' + pct + '%'}>
       <circle className="ring-bg" cx="18" cy="18" r={r} />
-      <circle className="ring-fg" cx="18" cy="18" r={r} strokeDasharray={c.toFixed(2)} strokeDashoffset={(c * (1 - pct / 100)).toFixed(2)} transform="rotate(-90 18 18)" />
+      <circle
+        className="ring-fg"
+        cx="18"
+        cy="18"
+        r={r}
+        strokeDasharray={c.toFixed(2)}
+        strokeDashoffset={(c * (1 - pct / 100)).toFixed(2)}
+        transform="rotate(-90 18 18)"
+      />
     </svg>
   );
 }
@@ -54,8 +64,20 @@ export function DiscArt({ song, className }) {
   const singer = getSinger(state, song.singerId);
   const photo = safeUrl(singerPhoto(singer), true);
   return (
-    <span className={'disc-art' + (className ? ' ' + className : '')} style={{ '--h': hueOf(singer ? singer.name : song.title) }} aria-hidden="true">
-      {photo ? <img src={photo} alt="" loading="lazy" /> : <span className="disc-initial">{String(song.title || '?').charAt(0).toUpperCase()}</span>}
+    <span
+      className={'disc-art' + (className ? ' ' + className : '')}
+      style={{ '--h': hueOf(singer ? singer.name : song.title) }}
+      aria-hidden="true"
+    >
+      {photo ? (
+        <img src={photo} alt="" loading="lazy" />
+      ) : (
+        <span className="disc-initial">
+          {String(song.title || '?')
+            .charAt(0)
+            .toUpperCase()}
+        </span>
+      )}
     </span>
   );
 }
@@ -64,7 +86,11 @@ export function Avatar({ singer, size = 40 }) {
   const photo = safeUrl(singerPhoto(singer), true);
   const style = { width: size, height: size, '--h': hueOf(singer ? singer.name : '') };
   if (!photo) {
-    return <span className="avatar avatar-initial" style={{ ...style, fontSize: Math.round(size * 0.44) }} aria-hidden="true">{singer && singer.name ? singer.name.charAt(0).toUpperCase() : '?'}</span>;
+    return (
+      <span className="avatar avatar-initial" style={{ ...style, fontSize: Math.round(size * 0.44) }} aria-hidden="true">
+        {singer && singer.name ? singer.name.charAt(0).toUpperCase() : '?'}
+      </span>
+    );
   }
   return <img className="avatar" style={style} src={photo} alt={singer ? 'Foto de ' + singer.name : ''} loading="lazy" />;
 }
@@ -77,7 +103,9 @@ export function KeyChip({ song }) {
   const title = [song.keySource, song.keyMatch && 'Faixa encontrada: ' + song.keyMatch].filter(Boolean).join(' · ');
   return (
     <span className={'chip' + (conf === 'baixa' ? ' chip-warn' : '')} title={title || undefined}>
-      {label}{song.keyAlt && <small> ou {keyDisplayName(song.keyAlt) || song.keyAlt}</small>}{conf && <small> · estimado, confiança {conf}</small>}
+      {label}
+      {song.keyAlt && <small> ou {keyDisplayName(song.keyAlt) || song.keyAlt}</small>}
+      {conf && <small> · estimado, confiança {conf}</small>}
     </span>
   );
 }
@@ -101,7 +129,12 @@ export function DiscTile({ song, onOpen, openLabel, actions }) {
       <button type="button" className="disc-tile-open" onClick={onOpen} aria-label={(openLabel || 'Abrir ficha de ') + song.title} />
       <div className="disc-tile-top">
         {facts ? <span className="disc-tile-key">{facts}</span> : <span />}
-        {due && <span className="disc-due"><i aria-hidden="true" />ensaiar</span>}
+        {due && (
+          <span className="disc-due">
+            <i aria-hidden="true" />
+            ensaiar
+          </span>
+        )}
       </div>
       <div className="disc-tile-body">
         <h3>{song.title}</h3>
@@ -117,7 +150,14 @@ export function DiscTile({ song, onOpen, openLabel, actions }) {
 
 export function IconButton({ icon, label, onClick, danger, disabled, className }) {
   return (
-    <button type="button" className={'icon-btn' + (danger ? ' danger' : '') + (className ? ' ' + className : '')} onClick={onClick} title={label} aria-label={label} disabled={disabled}>
+    <button
+      type="button"
+      className={'icon-btn' + (danger ? ' danger' : '') + (className ? ' ' + className : '')}
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+    >
       <Icon name={icon} />
     </button>
   );
@@ -132,14 +172,23 @@ export function DiscHero({ song, eyebrow, chips, actions, headingLevel = 2 }) {
   const mastery = masteryOf(song);
   return (
     <section className="disc-hero">
-      <div className="disc-hero-art"><DiscArt song={song} className="disc-art-xl" /></div>
+      <div className="disc-hero-art">
+        <DiscArt song={song} className="disc-art-xl" />
+      </div>
       <div className="disc-hero-text">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <Tag className={'disc-hero-title' + size} tabIndex={-1} data-autofocus>{song.title}</Tag>
+        <Tag className={'disc-hero-title' + size} tabIndex={-1} data-autofocus>
+          {song.title}
+        </Tag>
         <p className="disc-hero-who">{singerName(state, song.singerId) || 'Sem cantor'}</p>
         {chips && <div className="chips">{chips}</div>}
         <div className="disc-hero-foot">
-          <span className="disc-hero-ring"><MasteryRing value={mastery} size={48} /><span><strong>{mastery}%</strong>de domínio</span></span>
+          <span className="disc-hero-ring">
+            <MasteryRing value={mastery} size={48} />
+            <span>
+              <strong>{mastery}%</strong>de domínio
+            </span>
+          </span>
           {actions && <div className="disc-hero-acts">{actions}</div>}
         </div>
       </div>
@@ -151,7 +200,9 @@ export function DiscHero({ song, eyebrow, chips, actions, headingLevel = 2 }) {
 export function ActivityWave({ events, days }) {
   const { bars, active } = useMemo(() => {
     const byDay = {};
-    events.forEach((e) => { (byDay[e.day] = byDay[e.day] || []).push(e.label); });
+    events.forEach((e) => {
+      (byDay[e.day] = byDay[e.day] || []).push(e.label);
+    });
     const today = todayIndex();
     let max = 1;
     let count = 0;
@@ -169,14 +220,27 @@ export function ActivityWave({ events, days }) {
   }, [events, days]);
   return (
     <section className="wave-section">
-      <div className="wave-head"><span>Últimos {days} dias</span><span>{active} {active === 1 ? 'dia ativo' : 'dias ativos'}</span></div>
-      <div className="wave" role="img" aria-label={'Atividade nos últimos ' + days + ' dias: ' + active + (active === 1 ? ' dia ativo' : ' dias ativos')}>
+      <div className="wave-head">
+        <span>Últimos {days} dias</span>
+        <span>
+          {active} {active === 1 ? 'dia ativo' : 'dias ativos'}
+        </span>
+      </div>
+      <div
+        className="wave"
+        role="img"
+        aria-label={'Atividade nos últimos ' + days + ' dias: ' + active + (active === 1 ? ' dia ativo' : ' dias ativos')}
+      >
         {bars.map((b, i) => (
           <span
             key={b.day}
             className={'wave-bar' + (b.n ? ' on' : '') + (i === bars.length - 1 ? ' today' : '')}
             style={{ '--v': b.v }}
-            title={formatDayShort(b.day) + ' · ' + (b.n ? b.n + (b.n === 1 ? ' atividade' : ' atividades') + '\n' + b.labels.join('\n') : 'sem atividade')}
+            title={
+              formatDayShort(b.day) +
+              ' · ' +
+              (b.n ? b.n + (b.n === 1 ? ' atividade' : ' atividades') + '\n' + b.labels.join('\n') : 'sem atividade')
+            }
           />
         ))}
       </div>
@@ -201,24 +265,38 @@ export function CircleOfFifths({ songKey }) {
   };
   const cells = [];
   for (let i = 0; i < 12; i++) {
-    [[64, 92, CIRCLE_MAJOR[i], false], [32, 62, CIRCLE_MINOR[i], true]].forEach(([r1, r2, label, minorRing]) => {
+    [
+      [64, 92, CIRCLE_MAJOR[i], false],
+      [32, 62, CIRCLE_MINOR[i], true]
+    ].forEach(([r1, r2, label, minorRing]) => {
       const active = index === i && minorRing === isMinor;
       const relative = index === i && minorRing !== isMinor;
       const lp = point(i * 30, (r1 + r2) / 2);
       cells.push(
         <g key={label} className={'cf-cell' + (active ? ' active' : '') + (relative ? ' relative' : '')}>
           <path d={wedge(r1, r2, i * 30 - 15, i * 30 + 15)} />
-          <text x={lp[0].toFixed(2)} y={lp[1].toFixed(2)}>{label}</text>
+          <text x={lp[0].toFixed(2)} y={lp[1].toFixed(2)}>
+            {label}
+          </text>
         </g>
       );
     });
   }
   return (
-    <svg className="cf-svg" viewBox="0 0 200 200" role="img" aria-label={songKey ? 'Círculo das quintas com o tom ' + songKey + ' destacado' : 'Círculo das quintas'}>
+    <svg
+      className="cf-svg"
+      viewBox="0 0 200 200"
+      role="img"
+      aria-label={songKey ? 'Círculo das quintas com o tom ' + songKey + ' destacado' : 'Círculo das quintas'}
+    >
       {cells}
       <circle className="cf-center" cx="100" cy="100" r="30" />
-      <text className="cf-center-label" x="100" y="97">{songKey || '—'}</text>
-      <text className="cf-center-caption" x="100" y="112">TOM</text>
+      <text className="cf-center-label" x="100" y="97">
+        {songKey || '—'}
+      </text>
+      <text className="cf-center-caption" x="100" y="112">
+        TOM
+      </text>
     </svg>
   );
 }
@@ -226,7 +304,9 @@ export function CircleOfFifths({ songKey }) {
 export function EmptyState({ icon = 'music', children }) {
   return (
     <div className="empty">
-      <span className="empty-mark"><Icon name={icon} /></span>
+      <span className="empty-mark">
+        <Icon name={icon} />
+      </span>
       <div>{children}</div>
     </div>
   );
@@ -237,7 +317,10 @@ export function Stats({ items, label }) {
     <section className="stats" aria-label={label}>
       {items.map((it) => (
         <div key={it.label}>
-          <strong className={it.hot ? 'hot' : undefined}>{it.value}{it.unit && <small>{it.unit}</small>}</strong>
+          <strong className={it.hot ? 'hot' : undefined}>
+            {it.value}
+            {it.unit && <small>{it.unit}</small>}
+          </strong>
           <span>{it.label}</span>
         </div>
       ))}

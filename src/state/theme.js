@@ -25,12 +25,16 @@ export function applyTheme(theme) {
 export function useTheme() {
   const [theme, setTheme] = useState(() => saved() || (media() && media().matches ? 'dark' : 'light'));
 
-  useEffect(() => { applyTheme(theme); }, [theme]);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     const m = media();
     if (!m) return undefined;
-    const onChange = () => { if (!saved()) setTheme(m.matches ? 'dark' : 'light'); };
+    const onChange = () => {
+      if (!saved()) setTheme(m.matches ? 'dark' : 'light');
+    };
     m.addEventListener('change', onChange);
     return () => m.removeEventListener('change', onChange);
   }, []);
@@ -38,7 +42,11 @@ export function useTheme() {
   const toggle = useCallback(() => {
     setTheme((t) => {
       const next = t === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* sem armazenamento */ }
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (e) {
+        /* sem armazenamento */
+      }
       return next;
     });
   }, []);

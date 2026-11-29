@@ -10,12 +10,15 @@ export function ToastProvider({ children }) {
 
   const hide = useCallback(() => setToast(null), []);
 
-  const show = useCallback((message, options = {}) => {
-    clearTimeout(timer.current);
-    seq.current++;
-    setToast({ id: seq.current, message, action: options.action || null });
-    timer.current = setTimeout(hide, options.duration || 3600);
-  }, [hide]);
+  const show = useCallback(
+    (message, options = {}) => {
+      clearTimeout(timer.current);
+      seq.current++;
+      setToast({ id: seq.current, message, action: options.action || null });
+      timer.current = setTimeout(hide, options.duration || 3600);
+    },
+    [hide]
+  );
 
   const value = useMemo(() => ({ show, hide }), [show, hide]);
   return (
@@ -26,7 +29,14 @@ export function ToastProvider({ children }) {
           <div className="toast" key={toast.id}>
             <span>{toast.message}</span>
             {toast.action && (
-              <button type="button" className="toast-action" onClick={() => { hide(); toast.action.run(); }}>
+              <button
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  hide();
+                  toast.action.run();
+                }}
+              >
                 {toast.action.label}
               </button>
             )}

@@ -23,7 +23,11 @@ function fftMagnitudes(re) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
-    if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; }
+    if (i < j) {
+      const t = re[i];
+      re[i] = re[j];
+      re[j] = t;
+    }
   }
   for (let len = 2; len <= n; len <<= 1) {
     const ang = (-2 * Math.PI) / len;
@@ -82,11 +86,13 @@ export function chroma(samples, sampleRate) {
     const frame = new Float64Array(FFT_SIZE);
     for (let i = 0; i < FFT_SIZE; i++) frame[i] = samples[start + i] * window[i];
     const mags = fftMagnitudes(frame);
-    const sal = notes.map((n) => n.harmonics.reduce((sum, [lo, hi, w]) => {
-      let peak = 0;
-      for (let k = lo; k <= hi; k++) if (mags[k] > peak) peak = mags[k];
-      return sum + w * peak;
-    }, 0));
+    const sal = notes.map((n) =>
+      n.harmonics.reduce((sum, [lo, hi, w]) => {
+        let peak = 0;
+        for (let k = lo; k <= hi; k++) if (mags[k] > peak) peak = mags[k];
+        return sum + w * peak;
+      }, 0)
+    );
     const local = new Array(12).fill(0);
     // Só picos locais contam: vazamento de uma nota para a vizinha não vira nota.
     sal.forEach((v, i) => {
@@ -119,14 +125,20 @@ function correlation(a, b) {
 // Três perfis de tom consagrados; a média é mais estável que qualquer um sozinho.
 const PROFILES = [
   // Krumhansl-Kessler
-  [[6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88],
-    [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]],
+  [
+    [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88],
+    [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+  ],
   // Temperley (Kostka-Payne)
-  [[0.748, 0.060, 0.488, 0.082, 0.670, 0.460, 0.096, 0.715, 0.104, 0.366, 0.057, 0.400],
-    [0.712, 0.084, 0.474, 0.618, 0.049, 0.460, 0.105, 0.747, 0.404, 0.067, 0.133, 0.330]],
+  [
+    [0.748, 0.06, 0.488, 0.082, 0.67, 0.46, 0.096, 0.715, 0.104, 0.366, 0.057, 0.4],
+    [0.712, 0.084, 0.474, 0.618, 0.049, 0.46, 0.105, 0.747, 0.404, 0.067, 0.133, 0.33]
+  ],
   // Albrecht-Shanahan
-  [[0.238, 0.006, 0.111, 0.006, 0.137, 0.094, 0.016, 0.214, 0.009, 0.080, 0.008, 0.081],
-    [0.220, 0.006, 0.104, 0.123, 0.019, 0.103, 0.012, 0.214, 0.062, 0.022, 0.061, 0.052]]
+  [
+    [0.238, 0.006, 0.111, 0.006, 0.137, 0.094, 0.016, 0.214, 0.009, 0.08, 0.008, 0.081],
+    [0.22, 0.006, 0.104, 0.123, 0.019, 0.103, 0.012, 0.214, 0.062, 0.022, 0.061, 0.052]
+  ]
 ];
 
 /**

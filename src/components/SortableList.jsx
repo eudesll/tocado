@@ -21,8 +21,20 @@ export function SortableList({ items, getKey, getLabel, onMove, renderItem, clas
     if (e.button != null && e.button !== 0) return;
     const rowEls = rows();
     const rects = rowEls.map((el) => el.getBoundingClientRect());
-    drag.current = { key, index, startY: e.clientY, rects, pointerId: e.pointerId, height: rects[index].height + 8, scrollY0: window.scrollY };
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
+    drag.current = {
+      key,
+      index,
+      startY: e.clientY,
+      rects,
+      pointerId: e.pointerId,
+      height: rects[index].height + 8,
+      scrollY0: window.scrollY
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* sem captura */
+    }
     setView({ key, dy: 0, target: index, height: rects[index].height + 8 });
   };
 
@@ -54,14 +66,24 @@ export function SortableList({ items, getKey, getLabel, onMove, renderItem, clas
   };
 
   const onKey = (e, key, index) => {
-    if (e.key === 'ArrowUp' && index > 0) { e.preventDefault(); onMove(key, index - 1); }
-    else if (e.key === 'ArrowDown' && index < items.length - 1) { e.preventDefault(); onMove(key, index + 1); }
+    if (e.key === 'ArrowUp' && index > 0) {
+      e.preventDefault();
+      onMove(key, index - 1);
+    } else if (e.key === 'ArrowDown' && index < items.length - 1) {
+      e.preventDefault();
+      onMove(key, index + 1);
+    }
   };
 
   const draggingIndex = view ? items.findIndex((it) => getKey(it) === view.key) : -1;
 
   return (
-    <ol className={'sortable' + (view ? ' is-sorting' : '') + (dropIndex === items.length ? ' drop-end' : '') + (className ? ' ' + className : '')} ref={listRef}>
+    <ol
+      className={
+        'sortable' + (view ? ' is-sorting' : '') + (dropIndex === items.length ? ' drop-end' : '') + (className ? ' ' + className : '')
+      }
+      ref={listRef}
+    >
       {items.map((item, index) => {
         const key = getKey(item);
         let style;

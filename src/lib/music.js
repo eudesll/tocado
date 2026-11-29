@@ -1,12 +1,30 @@
 /* music.js — Tons, círculo das quintas e trechos padrão. */
 
 export const KEY_NAMES = {
-  C: 'Dó maior', 'C#': 'Dó# maior', D: 'Ré maior', 'D#': 'Ré# maior',
-  E: 'Mi maior', F: 'Fá maior', 'F#': 'Fá# maior', G: 'Sol maior',
-  'G#': 'Sol# maior', A: 'Lá maior', 'A#': 'Lá# maior', B: 'Si maior',
-  Cm: 'Dó menor', 'C#m': 'Dó# menor', Dm: 'Ré menor', 'D#m': 'Ré# menor',
-  Em: 'Mi menor', Fm: 'Fá menor', 'F#m': 'Fá# menor', Gm: 'Sol menor',
-  'G#m': 'Sol# menor', Am: 'Lá menor', 'A#m': 'Lá# menor', Bm: 'Si menor'
+  C: 'Dó maior',
+  'C#': 'Dó# maior',
+  D: 'Ré maior',
+  'D#': 'Ré# maior',
+  E: 'Mi maior',
+  F: 'Fá maior',
+  'F#': 'Fá# maior',
+  G: 'Sol maior',
+  'G#': 'Sol# maior',
+  A: 'Lá maior',
+  'A#': 'Lá# maior',
+  B: 'Si maior',
+  Cm: 'Dó menor',
+  'C#m': 'Dó# menor',
+  Dm: 'Ré menor',
+  'D#m': 'Ré# menor',
+  Em: 'Mi menor',
+  Fm: 'Fá menor',
+  'F#m': 'Fá# menor',
+  Gm: 'Sol menor',
+  'G#m': 'Sol# menor',
+  Am: 'Lá menor',
+  'A#m': 'Lá# menor',
+  Bm: 'Si menor'
 };
 
 export const CIRCLE_MAJOR = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'F'];
@@ -36,15 +54,12 @@ export function keyCaption(key) {
   const index = circleIndex(key);
   if (index < 0) return 'Tom ' + key + ' — não mapeado no círculo das quintas.';
   const relative = isMinor ? CIRCLE_MAJOR[index] : CIRCLE_MINOR[index];
-  return 'Tom ' + key + ' (' + (KEY_NAMES[key] || '') + '). Tonalidade relativa: ' +
-    relative + ' (' + (KEY_NAMES[relative] || '') + ').';
+  return 'Tom ' + key + ' (' + (KEY_NAMES[key] || '') + '). Tonalidade relativa: ' + relative + ' (' + (KEY_NAMES[relative] || '') + ').';
 }
 
 export const markLetter = (i) => String.fromCharCode(65 + (i % 26));
 
 /** Unidades avaliadas no ensaio: os trechos, ou a música inteira. */
 export function practiceUnits(song) {
-  return song.sections && song.sections.length
-    ? song.sections
-    : [{ id: 'full', name: 'Música inteira', confidence: 3 }];
+  return song.sections && song.sections.length ? song.sections : [{ id: 'full', name: 'Música inteira', confidence: 3 }];
 }

@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as S from '../src/lib/sanitize.js';
+import * as S from '../src/lib/sanitize.ts';
 import * as YouTube from '../src/lib/youtube.js';
 
 test('safeUrl aceita http(s), data de imagem e rejeita esquemas perigosos', () => {
@@ -21,28 +21,34 @@ test('sanitizeState rejeita formatos inválidos', () => {
 test('sanitizeState remove URLs perigosas e normaliza campos', () => {
   const result = S.sanitizeState({
     version: 1,
-    singers: [{
-      id: 'singer_1',
-      name: '  Artista Teste  ',
-      photo: 'javascript:alert(1)',
-      photoUrl: 'data:text/html,<script>alert(1)</script>',
-      photoPending: 'sim'
-    }],
-    songs: [{
-      id: 'song_1',
-      title: '  Música Teste  ',
-      singerId: 'singer_1',
-      difficulty: 99,
-      duration: 'abc',
-      key: 'Am',
-      sections: [{ id: 'sec_1', name: 'Refrão', confidence: 9 }],
-      youtubeVideos: [{
-        id: 'dQw4w9WgXcQ',
-        url: 'javascript:alert(1)',
-        thumb: 'javascript:alert(1)',
-        title: '<b>Vídeo</b>'
-      }]
-    }],
+    singers: [
+      {
+        id: 'singer_1',
+        name: '  Artista Teste  ',
+        photo: 'javascript:alert(1)',
+        photoUrl: 'data:text/html,<script>alert(1)</script>',
+        photoPending: 'sim'
+      }
+    ],
+    songs: [
+      {
+        id: 'song_1',
+        title: '  Música Teste  ',
+        singerId: 'singer_1',
+        difficulty: 99,
+        duration: 'abc',
+        key: 'Am',
+        sections: [{ id: 'sec_1', name: 'Refrão', confidence: 9 }],
+        youtubeVideos: [
+          {
+            id: 'dQw4w9WgXcQ',
+            url: 'javascript:alert(1)',
+            thumb: 'javascript:alert(1)',
+            title: '<b>Vídeo</b>'
+          }
+        ]
+      }
+    ],
     sessions: [{ day: 1, quality: 4, date: 'data-invalida' }],
     setlists: [{ name: 'Show', songIds: ['song_1', 'song_inexistente'] }]
   });
@@ -114,11 +120,26 @@ test('YouTube normaliza links e só aceita origens oficiais', () => {
 test('cartão do SM-2 vira cartão do FSRS sem adiar o ensaio marcado', () => {
   const result = S.sanitizeState({
     singers: [],
-    songs: [{
-      id: 'song_1', title: 'Antiga',
-      card: { songId: 'song_1', ease: 2.6, interval: 12, repetitions: 3, due: 20012, lastReview: 19994, lapses: 0,
-        history: [{ day: 19980, quality: 4, interval: 1, ease: 2.5 }, { day: 19988, quality: 4, interval: 6, ease: 2.5 }, { day: 19994, quality: 5, interval: 12, ease: 2.6 }] }
-    }]
+    songs: [
+      {
+        id: 'song_1',
+        title: 'Antiga',
+        card: {
+          songId: 'song_1',
+          ease: 2.6,
+          interval: 12,
+          repetitions: 3,
+          due: 20012,
+          lastReview: 19994,
+          lapses: 0,
+          history: [
+            { day: 19980, quality: 4, interval: 1, ease: 2.5 },
+            { day: 19988, quality: 4, interval: 6, ease: 2.5 },
+            { day: 19994, quality: 5, interval: 12, ease: 2.6 }
+          ]
+        }
+      }
+    ]
   });
   const card = result.state.songs[0].card;
   assert.ok(card.stability > 0);

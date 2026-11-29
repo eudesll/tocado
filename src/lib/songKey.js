@@ -20,8 +20,10 @@ import { chroma, estimateKey } from './keyAnalysis.js';
 
 export { estimateKey } from './keyAnalysis.js';
 
-
-const clean = (s) => fold(s).replace(/[^a-z0-9 ]/g, '').trim();
+const clean = (s) =>
+  fold(s)
+    .replace(/[^a-z0-9 ]/g, '')
+    .trim();
 
 /**
  * Encontra a música e devolve a URL do preview, dizendo se a faixa bate com
@@ -40,13 +42,18 @@ export function findPreview(artist, title) {
         const got = clean(t.trackName);
         return got && (got === wantTitle || got.indexOf(wantTitle) !== -1 || wantTitle.indexOf(got) !== -1);
       };
-      const artistOk = (t) => !wantArtist || clean(t.artistName).indexOf(wantArtist) !== -1 || wantArtist.indexOf(clean(t.artistName)) !== -1;
+      const artistOk = (t) =>
+        !wantArtist || clean(t.artistName).indexOf(wantArtist) !== -1 || wantArtist.indexOf(clean(t.artistName)) !== -1;
       const exactAll = tracks.filter((t) => titleOk(t) && artistOk(t) && t.previewUrl);
       const exact = exactAll[0];
       const best = exact || tracks.find(titleOk) || tracks[0];
       return {
         // Outras gravações da mesma música (ao vivo, remasterizada) viram amostras extras.
-        extraUrls: exactAll.slice(1).map((t) => t.previewUrl).filter((u) => u !== best.previewUrl).slice(0, 2),
+        extraUrls: exactAll
+          .slice(1)
+          .map((t) => t.previewUrl)
+          .filter((u) => u !== best.previewUrl)
+          .slice(0, 2),
         url: best.previewUrl || null,
         durationSec: best.trackTimeMillis ? Math.round(best.trackTimeMillis / 1000) : null,
         track: best.trackName,
@@ -73,7 +80,10 @@ function getWorker() {
       if (e.data.error) job.reject(new Error(e.data.error));
       else job.resolve(e.data.result);
     };
-    worker.onerror = () => { pending.forEach((job) => job.reject(new Error('Falha na análise'))); pending.clear(); };
+    worker.onerror = () => {
+      pending.forEach((job) => job.reject(new Error('Falha na análise')));
+      pending.clear();
+    };
   } catch (err) {
     worker = false; // sem Worker: calcula na própria página
   }
@@ -95,19 +105,26 @@ function analyze(arrayBuffer) {
   const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!Ctx) return Promise.reject(new Error('Web Audio não disponível'));
   const ctx = new Ctx();
-  return ctx.decodeAudioData(arrayBuffer).then((audio) => {
-    const limit = Math.min(audio.length, audio.sampleRate * 30);
-    const mono = new Float32Array(limit);
-    for (let ch = 0; ch < audio.numberOfChannels; ch++) {
-      const data = audio.getChannelData(ch);
-      for (let i = 0; i < limit; i++) mono[i] += data[i] / audio.numberOfChannels;
-    }
-    ctx.close();
-    return chromaInWorker(mono, audio.sampleRate);
-  }).catch((e) => {
-    try { ctx.close(); } catch (ignore) { /* já fechado */ }
-    throw e;
-  });
+  return ctx
+    .decodeAudioData(arrayBuffer)
+    .then((audio) => {
+      const limit = Math.min(audio.length, audio.sampleRate * 30);
+      const mono = new Float32Array(limit);
+      for (let ch = 0; ch < audio.numberOfChannels; ch++) {
+        const data = audio.getChannelData(ch);
+        for (let i = 0; i < limit; i++) mono[i] += data[i] / audio.numberOfChannels;
+      }
+      ctx.close();
+      return chromaInWorker(mono, audio.sampleRate);
+    })
+    .catch((e) => {
+      try {
+        ctx.close();
+      } catch (ignore) {
+        /* já fechado */
+      }
+      throw e;
+    });
 }
 
 /** Rótulo para a confiança: alta, média ou baixa. */
@@ -125,26 +142,36 @@ export function confidenceLabel(value) {
  */
 export function search(artist, title) {
   if (!title) return Promise.resolve(null);
-  return findPreview(artist, title).then((found) => {
-    if (!found) return null;
-    const base = {
-      durationSec: found.durationSec,
-      durationMin: found.durationSec ? Math.round((found.durationSec / 60) * 100) / 100 : null,
-      track: found.track,
-      trackArtist: found.artist,
-      match: [found.track, found.artist].filter(Boolean).join(' — '),
-      exact: found.exact,
-      previewSource: found.source
-    };
-    if (!found.url) return base;
-    // Mais amostras: o preview principal e, se houver, outras gravações da mesma música.
-    const urls = [found.url, ...(found.extraUrls || [])];
-    return Promise.all(urls.map((url) => getArrayBuffer(url, { timeout: 15000, cache: 'no-store' }).then(analyze).catch(() => null)))
-      .then((chromas) => {
+  return findPreview(artist, title)
+    .then((found) => {
+      if (!found) return null;
+      const base = {
+        durationSec: found.durationSec,
+        durationMin: found.durationSec ? Math.round((found.durationSec / 60) * 100) / 100 : null,
+        track: found.track,
+        trackArtist: found.artist,
+        match: [found.track, found.artist].filter(Boolean).join(' — '),
+        exact: found.exact,
+        previewSource: found.source
+      };
+      if (!found.url) return base;
+      // Mais amostras: o preview principal e, se houver, outras gravações da mesma música.
+      const urls = [found.url, ...(found.extraUrls || [])];
+      return Promise.all(
+        urls.map((url) =>
+          getArrayBuffer(url, { timeout: 15000, cache: 'no-store' })
+            .then(analyze)
+            .catch(() => null)
+        )
+      ).then((chromas) => {
         const ok = chromas.filter(Boolean);
         if (!ok.length) return base;
         const sum = new Array(12).fill(0);
-        ok.forEach((c) => c.forEach((v, i) => { sum[i] += v; }));
+        ok.forEach((c) =>
+          c.forEach((v, i) => {
+            sum[i] += v;
+          })
+        );
         const est = estimateKey(sum);
         // Quando as gravações concordam entre si, a confiança sobe um pouco.
         const agree = ok.length > 1 && ok.every((c) => estimateKey(c).key === est.key);
@@ -159,5 +186,6 @@ export function search(artist, title) {
           keySource: 'Estimativa por áudio (' + found.source + ')'
         });
       });
-  }).catch(() => null);
+    })
+    .catch(() => null);
 }

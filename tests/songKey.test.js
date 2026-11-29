@@ -5,7 +5,9 @@ import { estimateKey, confidenceLabel } from '../src/lib/songKey.js';
 // Cromagrama sintético: energia nas notas de uma escala, com tônica e quinta reforçadas.
 function chromaFor(notes, tonic, fifth) {
   const c = new Array(12).fill(0.05);
-  notes.forEach((pc) => { c[pc] = 0.5; });
+  notes.forEach((pc) => {
+    c[pc] = 0.5;
+  });
   c[tonic] = 1;
   c[fifth] = 0.8;
   return c;
@@ -37,7 +39,9 @@ test('confidenceLabel traduz a confiança', () => {
 test('estimateKey aponta a relativa quando as duas leituras empatam', () => {
   // Notas de Sol maior / Mi menor com peso parecido em Sol e Mi.
   const c = new Array(12).fill(0.05);
-  [7, 9, 11, 0, 2, 4, 6].forEach((pc) => { c[pc] = 0.5; });
+  [7, 9, 11, 0, 2, 4, 6].forEach((pc) => {
+    c[pc] = 0.5;
+  });
   c[7] = 0.9;
   c[4] = 0.9;
   const r = estimateKey(c);

@@ -31,7 +31,9 @@ export function Tools({ tab }) {
           <Tuner />
           <p className="muted small">Sem microfone por perto? Toque o Lá de referência e afine de ouvido.</p>
         </div>
-      ) : <ChordDictionary />}
+      ) : (
+        <ChordDictionary />
+      )}
     </div>
   );
 }
@@ -51,7 +53,10 @@ function ChordDictionary() {
   const onSearch = (e) => {
     e.preventDefault();
     const parsed = parseChord(query);
-    if (!parsed) { setError('Não reconheci essa cifra. Exemplos: F#m7, Bb7M, C°, Am7(b5), G7sus4.'); return; }
+    if (!parsed) {
+      setError('Não reconheci essa cifra. Exemplos: F#m7, Bb7M, C°, Am7(b5), G7sus4.');
+      return;
+    }
     setError('');
     setRoot(parsed.root);
     setQuality(parsed.quality);
@@ -62,23 +67,57 @@ function ChordDictionary() {
       <form className="chord-search" onSubmit={onSearch} role="search">
         <label className="search-field">
           <Icon name="search" />
-          <input type="search" enterKeyHint="search" aria-label="Digite uma cifra" placeholder="Digite a cifra — ex.: F#m7, Bb7M, Am7(b5)"
-            autoComplete="off" autoCapitalize="off" spellCheck="false" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input
+            type="search"
+            enterKeyHint="search"
+            aria-label="Digite uma cifra"
+            placeholder="Digite a cifra — ex.: F#m7, Bb7M, Am7(b5)"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck="false"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </label>
-        <button type="submit" className="btn btn-line">Mostrar</button>
+        <button type="submit" className="btn btn-line">
+          Mostrar
+        </button>
       </form>
-      {error && <p className="chord-error small" role="alert">{error}</p>}
+      {error && (
+        <p className="chord-error small" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="chord-pick" role="group" aria-label="Tônica">
         {ROOTS.map((r) => (
-          <button key={r.id} type="button" className="filter-chip chord-root" aria-pressed={root === r.id} aria-label={r.pt + ' (' + r.id + ')'} onClick={() => { setRoot(r.id); setError(''); }}>
-            <b>{r.id.replace('b', '♭')}</b><small>{r.pt}</small>
+          <button
+            key={r.id}
+            type="button"
+            className="filter-chip chord-root"
+            aria-pressed={root === r.id}
+            onClick={() => {
+              setRoot(r.id);
+              setError('');
+            }}
+          >
+            <b>{r.id.replace('b', '♭')}</b> <small>{r.pt}</small>
           </button>
         ))}
       </div>
       <div className="chord-pick" role="group" aria-label="Tipo de acorde">
         {QUALITIES.map((q) => (
-          <button key={q.id || 'maj'} type="button" className="filter-chip" aria-pressed={quality === q.id} title={q.pt} onClick={() => { setQuality(q.id); setError(''); }}>
+          <button
+            key={q.id || 'maj'}
+            type="button"
+            className="filter-chip"
+            aria-pressed={quality === q.id}
+            title={q.pt}
+            onClick={() => {
+              setQuality(q.id);
+              setError('');
+            }}
+          >
             {q.label}
           </button>
         ))}
@@ -89,7 +128,9 @@ function ChordDictionary() {
         <p className="chord-name">{info.namePt}</p>
         <div className="chips">
           {info.notes.map((n) => (
-            <span key={n.interval} className={'chip' + (n.interval === 0 ? ' chip-hot' : '')}>{n.namePt} · {n.intervalName}</span>
+            <span key={n.interval} className={'chip' + (n.interval === 0 ? ' chip-hot' : '')}>
+              {n.namePt} · {n.intervalName}
+            </span>
           ))}
         </div>
       </section>
@@ -104,7 +145,12 @@ function ChordDictionary() {
                 <figcaption>
                   <span className="gcode">{v.frets.map((f) => (f < 0 ? 'x' : f)).join(' ')}</span>
                   {canPlay() && (
-                    <button type="button" className="icon-btn" aria-label={'Ouvir ' + info.symbol + ' nesta posição'} onClick={() => playNotes(voicingMidi(v.frets))}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={'Ouvir ' + info.symbol + ' nesta posição'}
+                      onClick={() => playNotes(voicingMidi(v.frets))}
+                    >
                       <Icon name="speaker" />
                     </button>
                   )}
@@ -112,7 +158,9 @@ function ChordDictionary() {
               </figure>
             ))}
           </div>
-        ) : <p className="muted">Nenhuma posição confortável encontrada para esse acorde.</p>}
+        ) : (
+          <p className="muted">Nenhuma posição confortável encontrada para esse acorde.</p>
+        )}
         <p className="muted small">Da 6ª corda (Mi grave, à esquerda) para a 1ª. ○ solta, × abafada; a tônica aparece em destaque.</p>
       </section>
 

@@ -6,7 +6,8 @@
  * chave antiga do localStorage. Sem IndexedDB (navegadores muito antigos ou
  * testes), cai para o localStorage.
  * ========================================================================= */
-import { defaultState, normalizeStored } from './sanitize.js';
+import { defaultState, normalizeStored } from './sanitize.ts';
+import type { State } from './types.ts';
 
 // Chave legada preservada: alterá-la perderia os dados de quem usa a versão antiga.
 export const LEGACY_KEY = 'repertorio_musical_v1';
@@ -22,10 +23,10 @@ function hasIndexedDb() {
   }
 }
 
-let dbPromise = null;
-function openDb() {
+let dbPromise: Promise<IDBDatabase> | null = null;
+function openDb(): Promise<IDBDatabase> {
   if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
+    dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
       req.onsuccess = () => resolve(req.result);
@@ -36,18 +37,21 @@ function openDb() {
   return dbPromise;
 }
 
-function idb(mode, fn) {
-  return openDb().then((db) => new Promise((resolve, reject) => {
-    const tx = db.transaction(DB_STORE, mode);
-    const store = tx.objectStore(DB_STORE);
-    const req = fn(store);
-    tx.oncomplete = () => resolve(req && req.result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Transação cancelada'));
-  }));
+function idb<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return openDb().then(
+    (db) =>
+      new Promise<T>((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, mode);
+        const store = tx.objectStore(DB_STORE);
+        const req = fn(store);
+        tx.oncomplete = () => resolve(req && req.result);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Transação cancelada'));
+      })
+  );
 }
 
-function readLegacy() {
+function readLegacy(): unknown {
   try {
     const raw = globalThis.localStorage && globalThis.localStorage.getItem(LEGACY_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -57,7 +61,7 @@ function readLegacy() {
   }
 }
 
-function clean(raw) {
+function clean(raw: unknown): State {
   if (!raw) return defaultState();
   const result = normalizeStored(raw);
   if (result.ok) return result.state;
@@ -69,9 +73,52 @@ function clean(raw) {
 export const backend = hasIndexedDb() ? 'indexeddb' : 'localstorage';
 
 /** Carrega o estado, migrando do localStorage na primeira vez. */
-export async function load() {
+/* ---------- Cópia de emergência ao fechar a página ----------
+ * Uma gravação no IndexedDB iniciada enquanto a página descarrega pode não
+ * terminar. Nesse momento guardamos também uma cópia síncrona no
+ * localStorage; ao abrir, ela vale se for a mais recente, e é apagada. */
+const PENDING_KEY = 'tocado_pendente_v1';
+
+/** Guarda o estado de forma síncrona (para pagehide). Falha em silêncio se não couber. */
+export function savePendingSync(state: State): boolean {
+  if (backend !== 'indexeddb') return false;
+  try {
+    globalThis.localStorage.setItem(PENDING_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function takePending(): unknown {
+  try {
+    const raw = globalThis.localStorage && globalThis.localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    globalThis.localStorage.removeItem(PENDING_KEY);
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Limpa a cópia de emergência depois que o IndexedDB confirmou a gravação. */
+export function clearPending(): void {
+  try {
+    globalThis.localStorage && globalThis.localStorage.removeItem(PENDING_KEY);
+  } catch (e) {
+    /* nada a fazer */
+  }
+}
+
+export async function load(): Promise<State> {
   if (backend === 'localstorage') return clean(readLegacy());
   try {
+    const pending = takePending();
+    if (pending) {
+      const state = clean(pending);
+      await idb('readwrite', (s) => s.put(state, STATE_KEY));
+      return state;
+    }
     const stored = await idb('readonly', (s) => s.get(STATE_KEY));
     if (stored) return clean(stored);
     const legacy = readLegacy();
@@ -82,7 +129,9 @@ export async function load() {
       try {
         globalThis.localStorage.setItem(LEGACY_KEY + '_migrado', '1');
         globalThis.localStorage.removeItem(LEGACY_KEY);
-      } catch (e) { /* sem espaço: a cópia antiga continua lá */ }
+      } catch (e) {
+        /* sem espaço: a cópia antiga continua lá */
+      }
     }
     return state;
   } catch (e) {
@@ -92,7 +141,7 @@ export async function load() {
 }
 
 /** Salva o estado. Retorna true/false. */
-export async function save(state) {
+export async function save(state: State): Promise<boolean> {
   if (backend === 'localstorage') {
     try {
       globalThis.localStorage.setItem(LEGACY_KEY, JSON.stringify(state));
@@ -111,7 +160,7 @@ export async function save(state) {
   }
 }
 
-export async function clear() {
+export async function clear(): Promise<boolean> {
   try {
     if (backend === 'indexeddb') await idb('readwrite', (s) => s.delete(STATE_KEY));
     globalThis.localStorage && globalThis.localStorage.removeItem(LEGACY_KEY);
@@ -123,20 +172,24 @@ export async function clear() {
 }
 
 /** Espaço usado/disponível na origem (quando o navegador informa). */
-export async function quota() {
+export async function quota(): Promise<{ usage: number; quota: number } | null> {
   try {
     if (navigator.storage && navigator.storage.estimate) {
       const { usage, quota: total } = await navigator.storage.estimate();
       return { usage: usage || 0, quota: total || 0 };
     }
-  } catch (e) { /* sem suporte */ }
+  } catch (e) {
+    /* sem suporte */
+  }
   return null;
 }
 
 /** Pede ao navegador para não apagar os dados sob pressão de espaço. */
-export async function persist() {
+export async function persist(): Promise<boolean> {
   try {
     if (navigator.storage && navigator.storage.persist) return await navigator.storage.persist();
-  } catch (e) { /* sem suporte */ }
+  } catch (e) {
+    /* sem suporte */
+  }
   return false;
 }

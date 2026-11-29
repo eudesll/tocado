@@ -13,53 +13,69 @@
 import { getJson, withTimeout } from './http.js';
 import { fold } from './text.js';
 
-export const SIZE = 256;     // lado do quadrado em pixels
+export const SIZE = 256; // lado do quadrado em pixels
 const QUALITY = 0.78; // qualidade JPEG
-
 
 /** Foto + biografia curta na Wikipédia de determinado idioma. */
 function wikiInfo(lang, name) {
-  var url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query' +
-    '&generator=search&gsrsearch=' + encodeURIComponent(name) +
+  var url =
+    'https://' +
+    lang +
+    '.wikipedia.org/w/api.php?action=query' +
+    '&generator=search&gsrsearch=' +
+    encodeURIComponent(name) +
     '&gsrlimit=1&prop=pageimages|extracts&exintro=1&explaintext=1&exsentences=3' +
     '&pithumbsize=500&format=json&origin=*';
-  return getJson(url, { timeout: 8000, cacheTtl: 60 * 60 * 1000 }).then(function (data) {
-    var pages = data.query && data.query.pages;
-    if (!pages) return null;
-    var page = pages[Object.keys(pages)[0]];
-    if (!page) return null;
-    return {
-      url: (page.thumbnail && page.thumbnail.source) || null,
-      title: page.title || null,
-      bio: page.extract || '',
-      source: 'Wikipédia (' + lang + ')'
-    };
-  }).catch(function () { return null; });
+  return getJson(url, { timeout: 8000, cacheTtl: 60 * 60 * 1000 })
+    .then(function (data) {
+      var pages = data.query && data.query.pages;
+      if (!pages) return null;
+      var page = pages[Object.keys(pages)[0]];
+      if (!page) return null;
+      return {
+        url: (page.thumbnail && page.thumbnail.source) || null,
+        title: page.title || null,
+        bio: page.extract || '',
+        source: 'Wikipédia (' + lang + ')'
+      };
+    })
+    .catch(function () {
+      return null;
+    });
 }
 
 /** Gênero musical na Apple Music. */
 function itunesArtist(name) {
-  var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(name) +
-    '&entity=musicArtist&limit=5&country=BR';
-  return getJson(url, { timeout: 8000, cacheTtl: 60 * 60 * 1000 }).then(function (data) {
-    var results = data.results || [];
-    if (!results.length) return null;
-    var wanted = fold(name);
-    var match = results.find(function (r) { return fold(r.artistName) === wanted; }) || results[0];
-    return { genre: match.primaryGenreName || '', name: match.artistName, source: 'Apple Music' };
-  }).catch(function () { return null; });
+  var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(name) + '&entity=musicArtist&limit=5&country=BR';
+  return getJson(url, { timeout: 8000, cacheTtl: 60 * 60 * 1000 })
+    .then(function (data) {
+      var results = data.results || [];
+      if (!results.length) return null;
+      var wanted = fold(name);
+      var match =
+        results.find(function (r) {
+          return fold(r.artistName) === wanted;
+        }) || results[0];
+      return { genre: match.primaryGenreName || '', name: match.artistName, source: 'Apple Music' };
+    })
+    .catch(function () {
+      return null;
+    });
 }
 
 /** Arte do álbum como fallback de imagem. */
 function itunesArt(name) {
-  var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(name) +
-    '&entity=album&limit=8&country=BR';
-  return getJson(url, { timeout: 8000, cacheTtl: 60 * 60 * 1000 }).then(function (data) {
-    var results = data.results || [];
-    if (!results.length || !results[0].artworkUrl100) return null;
-    var art = results[0].artworkUrl100.replace(/\/\d+x\d+bb(\.[a-z]+)$/i, '/600x600bb$1');
-    return { url: art, title: results[0].artistName, source: 'Apple Music' };
-  }).catch(function () { return null; });
+  var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(name) + '&entity=album&limit=8&country=BR';
+  return getJson(url, { timeout: 8000, cacheTtl: 60 * 60 * 1000 })
+    .then(function (data) {
+      var results = data.results || [];
+      if (!results.length || !results[0].artworkUrl100) return null;
+      var art = results[0].artworkUrl100.replace(/\/\d+x\d+bb(\.[a-z]+)$/i, '/600x600bb$1');
+      return { url: art, title: results[0].artistName, source: 'Apple Music' };
+    })
+    .catch(function () {
+      return null;
+    });
 }
 
 /** Busca todos os dados: foto, gênero e biografia. */
@@ -67,7 +83,9 @@ export function search(name) {
   name = String(name || '').trim();
   if (!name) return Promise.resolve(null);
   return Promise.all([
-    wikiInfo('pt', name).then(function (r) { return r || wikiInfo('en', name); }),
+    wikiInfo('pt', name).then(function (r) {
+      return r || wikiInfo('en', name);
+    }),
     itunesArtist(name)
   ]).then(function (res) {
     var wiki = res[0] || {};
@@ -77,7 +95,7 @@ export function search(name) {
         queryName: name,
         url: wiki.url || (art && art.url) || null,
         title: wiki.title || artist.name || (art && art.title) || null,
-        source: wiki.url ? wiki.source : (art ? art.source : (artist.name ? artist.source : null)),
+        source: wiki.url ? wiki.source : art ? art.source : artist.name ? artist.source : null,
         bio: wiki.bio || '',
         genre: artist.genre || ''
       };
@@ -88,13 +106,21 @@ export function search(name) {
 }
 
 function loadImage(url) {
-  return withTimeout(new Promise(function (resolve, reject) {
-    var img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function () { resolve(img); };
-    img.onerror = function () { reject(new Error('Não foi possível carregar a imagem')); };
-    img.src = url;
-  }), 8000, null).then(function (img) {
+  return withTimeout(
+    new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        resolve(img);
+      };
+      img.onerror = function () {
+        reject(new Error('Não foi possível carregar a imagem'));
+      };
+      img.src = url;
+    }),
+    8000,
+    null
+  ).then(function (img) {
     if (!img) throw new Error('Tempo esgotado ao carregar a imagem');
     return img;
   });
@@ -118,12 +144,20 @@ function doFetchInfo(name) {
   return search(name).then(function (found) {
     if (!found) return null;
     if (!found.url) return found; // manteve gênero/biografia mesmo sem foto
-    return loadImage(found.url).then(function (img) {
-      var dataUrl = null;
-      try { dataUrl = toDataUrl(img); } catch (e) { /* CORS: mantém só a URL */ }
-      found.dataUrl = dataUrl;
-      return found;
-    }).catch(function () { return found; });
+    return loadImage(found.url)
+      .then(function (img) {
+        var dataUrl = null;
+        try {
+          dataUrl = toDataUrl(img);
+        } catch (e) {
+          /* CORS: mantém só a URL */
+        }
+        found.dataUrl = dataUrl;
+        return found;
+      })
+      .catch(function () {
+        return found;
+      });
   });
 }
 

@@ -35,6 +35,8 @@ export function precacheManifest() {
       const sw = template
         .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(['./', ...files.map((f) => './' + f)], null, 2));
+      // Proteção: se sobrar marcador, o service worker quebraria em produção.
+      if (/__PRECACHE__|__VERSION__/.test(sw)) throw new Error('sw.js: marcador não substituído no template');
       writeFileSync(join(outDir, 'sw.js'), sw);
     }
   };

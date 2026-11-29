@@ -33,15 +33,31 @@ export function useModal() {
   return ctx;
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function ModalShell({ title, hint, spot, onSubmit, submitLabel = 'Salvar', submitDisabled, submitBusy, hideSubmit, cancelLabel = 'Cancelar', children, footerExtra, danger }) {
+export function ModalShell({
+  title,
+  hint,
+  spot,
+  onSubmit,
+  submitLabel = 'Salvar',
+  submitDisabled,
+  submitBusy,
+  hideSubmit,
+  cancelLabel = 'Cancelar',
+  children,
+  footerExtra,
+  danger
+}) {
   const { close } = useModal();
   const box = useRef(null);
   const opener = useRef(typeof document !== 'undefined' ? document.activeElement : null);
 
   useEffect(() => {
-    const first = box.current && (box.current.querySelector('[data-autofocus]') || box.current.querySelector('input:not([type="hidden"]), select, textarea'));
+    const first =
+      box.current &&
+      (box.current.querySelector('[data-autofocus]') || box.current.querySelector('input:not([type="hidden"]), select, textarea'));
     const t = setTimeout(() => (first || box.current) && (first || box.current).focus(), 30);
     const back = opener.current;
     return () => {
@@ -57,12 +73,19 @@ export function ModalShell({ title, hint, spot, onSubmit, submitLabel = 'Salvar'
       return;
     }
     if (e.key !== 'Tab' || !box.current) return;
-    const items = Array.from(box.current.querySelectorAll(FOCUSABLE)).filter((el) => el.offsetParent !== null || el === document.activeElement);
+    const items = Array.from(box.current.querySelectorAll(FOCUSABLE)).filter(
+      (el) => el.offsetParent !== null || el === document.activeElement
+    );
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   };
 
   const submit = (e) => {
@@ -71,24 +94,44 @@ export function ModalShell({ title, hint, spot, onSubmit, submitLabel = 'Salvar'
   };
 
   return (
-    <div className={'modal-overlay' + (spot ? ' is-spot' : '')} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }} onKeyDown={onKeyDown}>
+    // Clicar fora é só um atalho de mouse: Esc e o botão Fechar são os caminhos acessíveis.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className={'modal-overlay' + (spot ? ' is-spot' : '')}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+      onKeyDown={onKeyDown}
+    >
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div className="modal-header">
           <h2>{title}</h2>
           {hint && <p className="modal-hint">{hint}</p>}
-          <button type="button" className="icon-btn modal-close" onClick={close} aria-label="Fechar"><Icon name="close" /></button>
+          <button type="button" className="icon-btn modal-close" onClick={close} aria-label="Fechar">
+            <Icon name="close" />
+          </button>
         </div>
         <form className="modal-form" onSubmit={submit} noValidate>
           <div className="modal-body">{children}</div>
           <div className="modal-footer">
             {!hideSubmit && (
-              <button type="submit" className={'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary')} disabled={submitDisabled || submitBusy}>
+              <button
+                type="submit"
+                className={'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary')}
+                disabled={submitDisabled || submitBusy}
+              >
                 {submitBusy || submitLabel}
               </button>
             )}
-            <button type="button" className="btn btn-ghost" onClick={close}>{cancelLabel}</button>
+            <button type="button" className="btn btn-ghost" onClick={close}>
+              {cancelLabel}
+            </button>
             {footerExtra}
-            {spot && <span className="modal-keys" aria-hidden="true"><kbd>Enter</kbd> salva · <kbd>Esc</kbd> fecha</span>}
+            {spot && (
+              <span className="modal-keys" aria-hidden="true">
+                <kbd>Enter</kbd> salva · <kbd>Esc</kbd> fecha
+              </span>
+            )}
           </div>
         </form>
       </div>
@@ -100,7 +143,15 @@ export function ModalShell({ title, hint, spot, onSubmit, submitLabel = 'Salvar'
 export function ConfirmDialog({ title, message, confirmLabel, onConfirm, danger }) {
   const { close } = useModal();
   return (
-    <ModalShell title={title} submitLabel={confirmLabel} danger={danger} onSubmit={() => { close(); onConfirm(); }}>
+    <ModalShell
+      title={title}
+      submitLabel={confirmLabel}
+      danger={danger}
+      onSubmit={() => {
+        close();
+        onConfirm();
+      }}
+    >
       <div className="confirm-text">{message}</div>
     </ModalShell>
   );

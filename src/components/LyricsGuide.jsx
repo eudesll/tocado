@@ -13,13 +13,18 @@ export function splitVerses(lyrics) {
   const verses = [];
   let stanza = 1;
   let blank = false;
-  String(lyrics || '').split(/\r?\n/).forEach((raw) => {
-    const line = raw.trim();
-    if (!line) { blank = true; return; }
-    if (blank && verses.length) stanza++;
-    blank = false;
-    verses.push({ text: line, stanza });
-  });
+  String(lyrics || '')
+    .split(/\r?\n/)
+    .forEach((raw) => {
+      const line = raw.trim();
+      if (!line) {
+        blank = true;
+        return;
+      }
+      if (blank && verses.length) stanza++;
+      blank = false;
+      verses.push({ text: line, stanza });
+    });
   return verses;
 }
 
@@ -37,35 +42,83 @@ export function LyricsGuide({ lyrics }) {
   const stanzas = verses[verses.length - 1].stanza;
 
   const onKey = (e) => {
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(i + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
-    else if (e.key === 'Home') { e.preventDefault(); go(0); }
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      go(i + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      go(i - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      go(0);
+    }
   };
 
   return (
     <div className="lyrics-guide">
       <div className="lyrics-guide-modes" role="group" aria-label="Modo da letra">
-        <button type="button" className="filter-chip" aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>Verso a verso</button>
-        <button type="button" className="filter-chip" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Inteira</button>
+        <button type="button" className="filter-chip" aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>
+          Verso a verso
+        </button>
+        <button type="button" className="filter-chip" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>
+          Inteira
+        </button>
       </div>
       {mode === 'all' ? (
         <pre className="lyrics">{lyrics}</pre>
       ) : (
         <>
-          <div className="verse-stage" tabIndex={0} role="group" aria-roledescription="guia de versos"
-            aria-label={'Verso ' + (i + 1) + ' de ' + verses.length + '. Toque ou use as setas para avançar.'}
-            onKeyDown={onKey} onClick={() => go(i + 1)}>
-            <p className="verse verse-prev" aria-hidden="true">{prev && prev.stanza === cur.stanza ? prev.text : ' '}</p>
-            <p className="verse verse-cur" key={i} aria-live="polite">{cur.text}</p>
-            <p className="verse verse-next" aria-hidden="true">{next ? (next.stanza !== cur.stanza ? '· ' + next.text : next.text) : 'fim da letra'}</p>
+          {/* O botão é o verso atual (Enter/espaço avançam, ← volta). Tocar em
+              qualquer ponto do cartão também avança — atalho de toque/mouse. */}
+          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+          <div className="verse-stage" onClick={() => go(i + 1)}>
+            <p className="verse verse-prev" aria-hidden="true">
+              {prev && prev.stanza === cur.stanza ? prev.text : ' '}
+            </p>
+            <button
+              type="button"
+              className="verse verse-cur"
+              key={i}
+              onKeyDown={onKey}
+              onClick={(e) => {
+                e.stopPropagation();
+                go(i + 1);
+              }}
+            >
+              <span className="sr-only">
+                Verso {i + 1} de {verses.length}:
+              </span>{' '}
+              {cur.text}
+            </button>
+            <p className="verse verse-next" aria-hidden="true">
+              {next ? (next.stanza !== cur.stanza ? '· ' + next.text : next.text) : 'fim da letra'}
+            </p>
           </div>
+          <p className="sr-only" aria-live="polite">
+            {cur.text}
+          </p>
           <div className="verse-nav">
-            <button type="button" className="btn btn-line btn-sm" disabled={i === 0} onClick={() => go(i - 1)} aria-label="Verso anterior">←</button>
+            <button type="button" className="btn btn-line btn-sm" disabled={i === 0} onClick={() => go(i - 1)} aria-label="Verso anterior">
+              ←
+            </button>
             <span className="verse-count">
-              verso <b>{i + 1}</b> de {verses.length}{stanzas > 1 ? ' · estrofe ' + cur.stanza : ''}
+              verso <b>{i + 1}</b> de {verses.length}
+              {stanzas > 1 ? ' · estrofe ' + cur.stanza : ''}
             </span>
-            <button type="button" className="btn btn-line btn-sm" disabled={i >= verses.length - 1} onClick={() => go(i + 1)} aria-label="Próximo verso">→</button>
-            {i > 0 && <button type="button" className="link small" onClick={() => go(0)}>Do início</button>}
+            <button
+              type="button"
+              className="btn btn-line btn-sm"
+              disabled={i >= verses.length - 1}
+              onClick={() => go(i + 1)}
+              aria-label="Próximo verso"
+            >
+              →
+            </button>
+            {i > 0 && (
+              <button type="button" className="link small" onClick={() => go(0)}>
+                Do início
+              </button>
+            )}
           </div>
         </>
       )}

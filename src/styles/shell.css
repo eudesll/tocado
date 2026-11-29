@@ -65,7 +65,8 @@
   background: rgba(8, 7, 5, .55);
 }
 .modal {
-  display: flex; flex-direction: column; width: min(480px, 100%); height: 100%; outline: none;
+  /* min-height/max-height: o corpo rola e o rodapé (Salvar) fica sempre à vista, até em tela baixa. */
+  display: flex; flex-direction: column; width: min(480px, 100%); height: 100%; min-height: 0; max-height: 100dvh; outline: none;
   background: var(--surface); box-shadow: -1px 0 0 var(--border), var(--shadow-lg);
   animation: drawer-in 360ms var(--ease-drawer) both;
 }
@@ -74,7 +75,7 @@
 .modal-header h2 { flex: 1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; }
 .modal-hint { display: none; }
 .modal-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.modal-body { flex: 1; padding: 20px 22px; overflow-y: auto; overscroll-behavior: contain; }
+.modal-body { flex: 1; min-height: 0; padding: 20px 22px; overflow-y: auto; overscroll-behavior: contain; }
 .modal-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 22px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
 .modal-keys { display: none; }
 .confirm-text p { margin: 0 0 12px; color: var(--text-soft); }
