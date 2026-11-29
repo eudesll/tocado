@@ -487,10 +487,22 @@
     submit.hidden = false;
     submit.textContent = opts.submitLabel || 'Salvar';
     $('#modalTitle').textContent = opts.title;
+    // Modo holofote: cadastro em tela cheia, escrito como vai aparecer no app.
+    var overlay = $('#modalOverlay');
+    overlay.classList.toggle('is-spot', !!opts.spot);
+    overlay.style.removeProperty('--spot-h');
+    var hint = $('#modalHint');
+    hint.textContent = opts.hint || '';
+    hint.hidden = !opts.hint;
     $('#modalBody').innerHTML = opts.bodyHtml || '';
     modalSubmitHandler = opts.onSubmit || null;
     $('#modalOverlay').hidden = false;
     document.body.classList.add('modal-open');
+    var spotField = $('#modalBody .spot-field-title');
+    if (spotField) {
+      fitSpotField(spotField);
+      spotField.addEventListener('input', function () { fitSpotField(spotField); });
+    }
     var first = $('#modalBody input, #modalBody select, #modalBody textarea');
     setTimeout(function () {
       if (first && document.contains(first)) first.focus();
@@ -505,6 +517,7 @@
     modalToken++;              // retornos pendentes de modais antigos são ignorados
     photoSearchToken++;
     $('#modalOverlay').hidden = true;
+    $('#modalOverlay').classList.remove('is-spot');
     document.body.classList.remove('modal-open');
     modalSubmitHandler = null;
     var submit = $('#modalSubmit');
@@ -780,13 +793,6 @@
       active + (active === 1 ? ' dia ativo' : ' dias ativos') + '">' + bars + '</div>';
   }
 
-  function nextSetlist() {
-    if (!state.setlists.length) return null;
-    return state.setlists.slice().sort(function (a, b) {
-      return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
-    })[0];
-  }
-
   function renderDashboard(container, actions) {
     var due = dueSongs();
     var weak = weakestUnits(3);
@@ -819,13 +825,10 @@
     html += '</section>';
     spotIntroPlayed = true;
 
-    // Fila: cada cartão põe a música no holofote; o último leva ao próximo setlist.
-    var setlist = nextSetlist();
-    if (weak.length || setlist) {
+    // Fila: cada cartão põe a música no holofote; o último abre o cadastro de música.
+    if (weak.length) {
       html += '<section class="queue-section"><div class="queue-head">' +
-        '<h2 class="section-title">' + (weak.length ? 'Na fila de hoje' : 'Setlists') + '</h2>' +
-        '<button class="btn btn-ghost btn-sm" data-action="add-song">' + icon('plus') + ' Música</button></div>' +
-        '<div class="queue">';
+        '<h2 class="section-title">Na fila de hoje</h2></div><div class="queue">';
       html += weak.map(function (u, i) {
         var singer = getSinger(u.song.singerId);
         var photo = safeUrl(singer && (singer.photo || singer.photoUrl), true);
@@ -839,20 +842,11 @@
           '<span class="queue-foot"><span>' + (u.section ? 'Trecho ' + u.mark + ' · ' + escapeHtml(u.section.name) : dueLabel(u.card)) + '</span>' +
           masteryRing(u.mastery) + '</span></span></button>';
       }).join('');
-      if (setlist) {
-        var setSongs = setlistSongs(setlist);
-        var total = setSongs.reduce(function (a, s) { return a + (Number(s.duration) || 0); }, 0);
-        html += '<button type="button" class="queue-card queue-set" data-action="spot-setlist" data-id="' + escapeHtml(setlist.id) + '">' +
-          '<span class="queue-kicker">Próximo show</span>' +
-          '<span class="queue-body"><span class="queue-title">' + escapeHtml(setlist.name || 'Setlist') + '</span>' +
-          '<span class="queue-meta">' + setSongs.length + (setSongs.length === 1 ? ' música' : ' músicas') +
-          (total ? ' · ' + Math.round(total) + ' min' : '') + '</span></span></button>';
-      } else {
-        html += '<button type="button" class="queue-card queue-set" data-action="goto-setlists">' +
-          '<span class="queue-kicker">Setlists</span>' +
-          '<span class="queue-body"><span class="queue-title">Monte um setlist</span>' +
-          '<span class="queue-meta">A ordem do próximo show, com as músicas do repertório.</span></span></button>';
-      }
+      html += '<button type="button" class="queue-card queue-set" data-action="add-song">' +
+        '<span class="queue-add" aria-hidden="true">' + icon('plus') + '</span>' +
+        '<span class="queue-body"><span class="queue-kicker">Repertório</span>' +
+        '<span class="queue-title">Nova música</span>' +
+        '<span class="queue-meta">Digite o nome — tom, letra e foto do artista chegam sozinhos.</span></span></button>';
       html += '</div></section>';
     }
 
@@ -969,12 +963,13 @@
       preview.innerHTML = src
         ? '<img src="' + escapeHtml(src) + '" alt="Prévia da foto">'
         : icon('users');
+      preview.classList.toggle('has-photo', !!src);
     }
     var genreEl = $('#autoGenre');
     if (genreEl) genreEl.textContent = (photoDraft && photoDraft.genre) || '—';
     var bioEl = $('#autoBio');
     if (bioEl) bioEl.textContent = (photoDraft && photoDraft.bio) ||
-      'Não foi possível obter a biografia automaticamente.';
+      (photoDraft && photoDraft.missing ? 'Não foi possível obter a biografia automaticamente.' : '');
   }
 
   /** Busca foto, gênero e biografia do artista. force=true força nova consulta. */
@@ -1043,24 +1038,22 @@
     photoLastQuery = sg.name || '';
 
     var body =
-      '<div class="callout accent"><strong>Preenchimento automático:</strong> informe apenas o nome. ' +
-      'Enquanto você digita, buscamos foto, gênero e biografia na Wikipédia e na Apple Music.</div>' +
-      '<div class="field"><label for="singerNameInput">Nome do artista *</label>' +
-      '<input name="name" id="singerNameInput" required value="' + escapeHtml(sg.name || '') + '" placeholder="Ex.: Maria Bethânia"></div>' +
-      '<div class="field"><label>Foto do artista <span class="auto-tag">automático</span></label>' +
-      '<div class="photo-editor">' +
-      '<div class="photo-preview" id="photoPreview">' + icon('users') + '</div>' +
-      '<div class="small muted" id="photoStatus">Os dados serão buscados enquanto você digita.</div>' +
-      '</div>' +
+      '<div class="spot-form spot-singer">' +
+      '<div class="photo-preview spot-portrait" id="photoPreview">' + icon('users') + '</div>' +
+      '<label class="sr-only" for="singerNameInput">Nome do artista</label>' +
+      '<input name="name" id="singerNameInput" class="spot-field-title spot-field-name" required autocomplete="off" spellcheck="false" ' +
+      'enterkeyhint="done" value="' + escapeHtml(sg.name || '') + '" placeholder="Quem canta?">' +
       '<input type="hidden" name="photoData"><input type="hidden" name="photoUrl"><input type="hidden" name="photoSource">' +
-      '</div>' +
-      '<div class="auto-field"><label>Gênero <span class="auto-tag">automático</span></label>' +
-      '<div class="auto-value" id="autoGenre">—</div></div>' +
-      '<div class="auto-field"><label>Biografia <span class="auto-tag">automático</span></label>' +
-      '<div class="auto-value bio" id="autoBio">Não foi possível obter a biografia automaticamente.</div></div>';
+      '<p class="spot-note" id="photoStatus">Foto, gênero e biografia chegam sozinhos enquanto você digita.</p>' +
+      '<div class="spot-facts"><div class="spot-fact"><small>Gênero</small><strong id="autoGenre">—</strong></div></div>' +
+      '<p class="spot-bio" id="autoBio"></p>' +
+      '</div>';
 
     openModal({
       title: existing ? 'Editar cantor' : 'Novo cantor',
+      hint: 'foto, gênero e biografia chegam sozinhos',
+      submitLabel: 'Salvar cantor',
+      spot: true,
       bodyHtml: body,
       onSubmit: function (e) {
         var f = e.target;
@@ -1431,23 +1424,42 @@
 
   function setlistModal(existing) {
     var editing = !!existing;
+    // Música escolhida aqui já entra no setlist, na ordem dos toques.
+    var picked = editing ? (existing.songIds || []).filter(function (id) { return !!getSong(id); }) : [];
+    var pool = state.songs.slice().sort(function (x, y) {
+      return String(x.title).localeCompare(String(y.title), 'pt-BR');
+    });
+
+    var body =
+      '<div class="spot-form spot-setlist">' +
+      '<label class="sr-only" for="setlistNameInput">Nome do setlist</label>' +
+      '<input name="name" id="setlistNameInput" class="spot-field-title spot-field-name" required maxlength="200" ' +
+      'autocomplete="off" spellcheck="false" enterkeyhint="done" ' +
+      'value="' + escapeHtml(editing ? existing.name : '') + '" placeholder="Nome do show">' +
+      (pool.length
+        ? '<div class="spot-setlist-grid" id="setlistPicker">' +
+          '<div><p class="spot-label">Repertório <span>toque na ordem do show</span></p><div id="setlistPool"></div></div>' +
+          '<div><p class="spot-label">Ordem do show</p><div id="setlistOrder"></div>' +
+          '<p class="spot-total" id="setlistTotal"></p></div></div>'
+        : '<p class="spot-note">Cadastre músicas no repertório para montar a ordem do show.</p>') +
+      '</div>';
+
     openModal({
-      title: editing ? 'Renomear setlist' : 'Novo setlist',
-      submitLabel: editing ? 'Salvar' : 'Criar',
-      bodyHtml: '<div class="callout accent"><strong>Setlist:</strong> uma lista de músicas do repertório ' +
-        'na ordem em que você vai tocar.</div>' +
-        '<div class="field"><label for="setlistNameInput">Nome do setlist *</label>' +
-        '<input name="name" id="setlistNameInput" required maxlength="200" ' +
-        'value="' + escapeHtml(editing ? existing.name : '') + '" placeholder="Ex.: Show de sexta"></div>',
+      title: editing ? 'Editar setlist' : 'Novo setlist',
+      hint: 'toque nas músicas na ordem do show',
+      submitLabel: editing ? 'Salvar setlist' : 'Criar setlist',
+      spot: true,
+      bodyHtml: body,
       onSubmit: function (e) {
         var name = String(e.target.elements.name.value || '').trim();
         if (!name) { toast('Informe o nome do setlist.'); return; }
         if (editing) {
           existing.name = name;
+          existing.songIds = picked.slice();
         } else {
           var setlist = {
             id: Store.generateId('setlist'), name: name,
-            songIds: [], createdAt: new Date().toISOString()
+            songIds: picked.slice(), createdAt: new Date().toISOString()
           };
           state.setlists.push(setlist);
           activeSetlistId = setlist.id;
@@ -1456,6 +1468,43 @@
         toast(editing ? 'Setlist atualizado.' : 'Setlist criado.');
       }
     });
+
+    function draw() {
+      var poolEl = $('#setlistPool');
+      var orderEl = $('#setlistOrder');
+      if (!poolEl || !orderEl) return;
+      poolEl.innerHTML = pool.map(function (song) {
+        var used = picked.indexOf(song.id) !== -1;
+        return '<button type="button" class="spot-pick" data-pick-song="' + escapeHtml(song.id) + '"' +
+          (used ? ' disabled' : '') + '><span>' + escapeHtml(song.title) +
+          ' <em>' + escapeHtml(singerName(song.singerId)) + '</em></span>' +
+          '<small>' + (formatDuration(song.duration) || '') + '</small></button>';
+      }).join('');
+      orderEl.innerHTML = picked.length ? picked.map(function (id, i) {
+        var song = getSong(id);
+        return '<button type="button" class="spot-order-row" data-unpick-song="' + escapeHtml(id) + '" ' +
+          'title="Tirar do show" aria-label="Tirar ' + escapeHtml(song.title) + ' do show">' +
+          '<b>' + pad2(i + 1) + '</b><span>' + escapeHtml(song.title) + '</span>' +
+          '<small>' + (formatDuration(song.duration) || '') + '</small></button>';
+      }).join('') : '<p class="spot-note">Nada ainda. Toque nas músicas ao lado.</p>';
+      var total = picked.reduce(function (sum, id) { return sum + (Number((getSong(id) || {}).duration) || 0); }, 0);
+      var totalEl = $('#setlistTotal');
+      if (totalEl) totalEl.innerHTML = picked.length
+        ? (total ? Math.round(total) + ' min' : '') + '<small>' + picked.length +
+          (picked.length === 1 ? ' música' : ' músicas') + '</small>'
+        : '';
+    }
+
+    var picker = $('#setlistPicker');
+    if (picker) {
+      picker.addEventListener('click', function (e) {
+        var add = e.target.closest('[data-pick-song]');
+        if (add) { picked.push(add.dataset.pickSong); draw(); return; }
+        var remove = e.target.closest('[data-unpick-song]');
+        if (remove) { picked.splice(picked.indexOf(remove.dataset.unpickSong), 1); draw(); }
+      });
+    }
+    draw();
   }
 
   function renderSetlists(container, actions) {
@@ -1509,7 +1558,7 @@
         ' · Criado em ' + formatDateTime(active.createdAt) + '</p>' +
         '<div class="setlist-head-actions">' +
         '<button class="btn btn-sm" data-action="rename-setlist" data-id="' + escapeHtml(active.id) + '">' +
-        icon('edit') + ' Renomear</button>' +
+        icon('edit') + ' Editar</button>' +
         '<button class="btn btn-sm btn-danger" data-action="delete-setlist" data-id="' + escapeHtml(active.id) + '">' +
         icon('trash') + ' Excluir</button>' +
         '</div></div>';
@@ -1790,6 +1839,38 @@
     return vids.length > 0 && !!id && vids.some(function (v) { return v.id === id; });
   }
 
+  var SECTION_PRESETS = ['Intro', 'Verso 1', 'Pré-refrão', 'Refrão', 'Verso 2', 'Ponte', 'Solo', 'Final'];
+
+  /** Campo-título do holofote: encolhe a fonte até o texto caber numa linha. */
+  function fitSpotField(input) {
+    if (!input) return;
+    input.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(input).fontSize) || 64;
+    while (input.scrollWidth > input.clientWidth + 1 && size > 26) {
+      size -= 4;
+      input.style.fontSize = size + 'px';
+    }
+  }
+
+  /** Destaca o campo que a busca automática acabou de preencher. */
+  function flashFact(input) {
+    var fact = input && input.closest && input.closest('.spot-fact');
+    if (!fact) return;
+    fact.classList.remove('is-found');
+    void fact.offsetWidth; // reinicia a animação
+    fact.classList.add('is-found');
+  }
+
+  /** Luz de fundo do holofote: foto do cantor escolhido, ou a cor da música. */
+  function setSpotGlow(singer) {
+    var glow = $('#spotGlow');
+    if (!glow) return;
+    var src = singer && safeUrl(singer.photo || singer.photoUrl, true);
+    glow.style.backgroundImage = src ? 'url("' + String(src).replace(/["\\\n]/g, encodeURIComponent) + '")' : '';
+    glow.style.setProperty('--h', songHue(singer ? singer.name : ''));
+    glow.classList.toggle('is-on', !!singer);
+  }
+
   function songModal(existing, draft) {
     var s = Object.assign({}, existing || {}, draft || {});
     var selectedSingerId = s.singerId || null;
@@ -1857,7 +1938,7 @@
       var f = $('#modalForm');
       if (!f) return;
       var sg = selectedSingerId ? getSinger(selectedSingerId) : null;
-      if (sg && sg.genre) f.elements.genre.value = sg.genre;
+      if (sg && sg.genre && f.elements.genre.value !== sg.genre) { f.elements.genre.value = sg.genre; flashFact(f.elements.genre); }
     }
 
     /** Reconhece exatamente o nome digitado no autocomplete. */
@@ -1881,6 +1962,7 @@
         else if (typed && match) hint.textContent = '';
         else hint.textContent = '';
       }
+      setSpotGlow(match);
       if (match) {
         applyGenreFromSinger();
         searchKey();
@@ -1919,7 +2001,8 @@
           applyKeyDraft();
         }
         var dur = f.elements.duration;
-        if (dur && !dur.value && r.durationMin) dur.value = r.durationMin;
+        if (dur && !dur.value && r.durationMin) { dur.value = r.durationMin; flashFact(dur); }
+        if (r.key && !keyEdited) flashFact(f.elements.key);
         var stEl = $('#keyStatus');
         if (stEl) {
           stEl.textContent = r.key
@@ -1932,32 +2015,40 @@
     }
 
     var body =
-      '<div class="field"><label for="songTitleInput">Título *</label><input name="title" id="songTitleInput" required value="' + escapeHtml(s.title || '') + '" placeholder="Ex.: Águas de Março"></div>' +
-      (s.createdAt ? '<div class="small muted" style="margin:-6px 0 12px">Adicionada em ' + formatDateTime(s.createdAt) + '</div>' : '') +
-      '<div class="field"><label for="songSingerInput">Cantor</label>' +
+      '<div class="spot-form">' +
+      '<div class="spot-glow" id="spotGlow" aria-hidden="true"></div>' +
+      '<label class="sr-only" for="songTitleInput">Nome da música</label>' +
+      '<input name="title" id="songTitleInput" class="spot-field-title" required autocomplete="off" spellcheck="false" ' +
+      'enterkeyhint="done" value="' + escapeHtml(s.title || '') + '" placeholder="Nome da música">' +
+      (s.createdAt ? '<p class="spot-note">Adicionada em ' + formatDateTime(s.createdAt) + '</p>' : '') +
+      '<div class="spot-by"><label for="songSingerInput">de</label>' +
       '<div class="singer-wrap">' +
-      '<input name="singerName" id="songSingerInput" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="singerMenu" aria-haspopup="listbox" placeholder="Digite para buscar..." ' +
+      '<input name="singerName" id="songSingerInput" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="singerMenu" aria-haspopup="listbox" placeholder="quem canta" ' +
       'value="' + escapeHtml(s.singerId ? singerName(s.singerId) : (s.singerName || '')) + '">' +
-      '<div class="autocomplete-menu" id="singerMenu" role="listbox" aria-label="Sugestões de cantores" hidden></div>' +
-      '</div><div class="small muted" id="singerHint"></div></div>' +
-      '<div class="field"><label for="songGenreInput">Gênero <span class="auto-tag">do cantor</span></label><input name="genre" id="songGenreInput" value="' + escapeHtml(s.genre || '') + '" placeholder="Preenchido ao escolher o cantor"></div>' +
-      '<div class="field"><label for="songKey">Tom da música <span class="auto-tag">automático ou manual</span></label>' +
-      '<input name="key" id="songKey" autocomplete="off" value="' + escapeHtml(s.key || '') + '" placeholder="Ex.: Am ou F#m">' +
-      '<div class="small muted" id="keyStatus">O tom será pesquisado automaticamente na internet.</div></div>' +
-      '<div class="field-row">' +
-      '<div class="field"><label for="songDifficulty">Dificuldade</label><select name="difficulty" id="songDifficulty">' + diffOptions + '</select></div>' +
-      '<div class="field"><label for="songDuration">Duração (min) <span class="auto-tag">automático</span></label><input name="duration" id="songDuration" type="number" min="0" step="any" value="' + escapeHtml(s.duration || '') + '" placeholder="Preenchido pela busca"></div>' +
+      '</div></div>' +
+      '<div class="autocomplete-menu spot-sugs" id="singerMenu" role="listbox" aria-label="Sugestões de cantores" hidden></div>' +
+      '<p class="spot-note" id="singerHint"></p>' +
+      '<div class="spot-facts">' +
+      '<label class="spot-fact"><small>Tom</small><input name="key" id="songKey" autocomplete="off" spellcheck="false" value="' + escapeHtml(s.key || '') + '" placeholder="—"></label>' +
+      '<label class="spot-fact"><small>Minutos</small><input name="duration" id="songDuration" type="number" inputmode="decimal" min="0" step="any" value="' + escapeHtml(s.duration || '') + '" placeholder="—"></label>' +
+      '<label class="spot-fact"><small>Gênero</small><input name="genre" id="songGenreInput" autocomplete="off" value="' + escapeHtml(s.genre || '') + '" placeholder="—"></label>' +
+      '<label class="spot-fact"><small>Dificuldade</small><select name="difficulty" id="songDifficulty">' + diffOptions + '</select></label>' +
       '</div>' +
-      '<details class="lyrics-editor"' + (s.lyrics ? ' open' : '') + '><summary>Letra da música <span class="auto-tag">automática ou manual</span></summary>' +
+      '<p class="spot-note" id="keyStatus">Tom, duração e letra chegam sozinhos ao escolher quem canta.</p>' +
+      '<p class="spot-label">Trechos para ensaiar</p>' +
+      '<div class="spot-parts" id="sectionPresets"></div>' +
+      '<div id="sectionsEditor" class="spot-sections"></div>' +
+      '<button type="button" class="spot-link" id="addSectionBtn">+ Outro trecho</button>' +
+      '<details class="lyrics-editor spot-lyrics"' + (s.lyrics ? '' : '') + '><summary>Letra da música</summary>' +
       '<textarea name="lyrics" id="songLyricsInput" aria-label="Letra da música" placeholder="A letra é buscada automaticamente; você também pode colar ou editar aqui.">' + escapeHtml(s.lyrics || '') + '</textarea>' +
-      '<div class="small muted" id="lyricsStatus">A letra será pesquisada ao salvar.</div></details>' +
-      '<div class="field"><label>Trechos <span class="auto-tag">opcional</span></label>' +
-      '<div id="sectionsEditor"></div>' +
-      '<div class="section-editor-actions"><button type="button" class="btn btn-sm" id="addSectionBtn">+ Trecho</button></div>' +
-      '<div class="small muted">Ex.: Intro, Verso 1, Refrão. Cada trecho recebe uma nota própria na prática.</div></div>';
+      '<div class="spot-note" id="lyricsStatus">A letra será pesquisada ao salvar.</div></details>' +
+      '</div>';
 
     openModal({
       title: existing ? 'Editar música' : 'Nova música',
+      hint: existing ? 'ajuste o que precisar' : 'escreva como vai aparecer no holofote',
+      submitLabel: existing ? 'Salvar música' : 'Pôr no repertório',
+      spot: true,
       bodyHtml: body,
       onSubmit: function (e) {
         var f = e.target;
@@ -2043,14 +2134,27 @@
     applyKeyDraft();
     applyLyricsDraft();
 
+    function isPreset(name) {
+      return SECTION_PRESETS.some(function (p) { return norm(p) === norm(name); });
+    }
+
+    function renderSectionPresets() {
+      var wrap = $('#sectionPresets');
+      if (!wrap) return;
+      wrap.innerHTML = SECTION_PRESETS.map(function (p) {
+        var on = sectionsDraft.some(function (sec) { return norm(sec.name) === norm(p); });
+        return '<button type="button" class="spot-part" data-preset="' + escapeHtml(p) + '" aria-pressed="' + on + '">' +
+          escapeHtml(p) + '</button>';
+      }).join('');
+    }
+
     function renderSectionsEditor() {
+      renderSectionPresets();
       var wrap = $('#sectionsEditor');
       if (!wrap) return;
-      if (!sectionsDraft.length) {
-        wrap.innerHTML = '<div class="small muted" style="margin-bottom:6px">Nenhum trecho cadastrado.</div>';
-        return;
-      }
-      wrap.innerHTML = sectionsDraft.map(function (sec, index) {
+      var custom = sectionsDraft.filter(function (sec) { return !sec.name || !isPreset(sec.name); });
+      if (!custom.length) { wrap.innerHTML = ''; return; }
+      wrap.innerHTML = custom.map(function (sec, index) {
         return '<div class="section-editor-row">' +
           '<input name="sectionName" data-section-id="' + escapeHtml(sec.id) + '" value="' +
           escapeHtml(sec.name) + '" placeholder="Ex.: Refrão ' + (index + 1) + '" ' +
@@ -2069,6 +2173,26 @@
     }
 
     renderSectionsEditor();
+    var presetsWrap = $('#sectionPresets');
+    if (presetsWrap) {
+      presetsWrap.addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-preset]');
+        if (!chip) return;
+        var name = chip.dataset.preset;
+        var has = sectionsDraft.some(function (sec) { return norm(sec.name) === norm(name); });
+        if (has) {
+          sectionsDraft = sectionsDraft.filter(function (sec) { return norm(sec.name) !== norm(name); });
+        } else {
+          sectionsDraft.push({ id: Store.generateId('section'), name: name, confidence: 3 });
+          // Mantém os trechos padrão na ordem natural da música.
+          sectionsDraft.sort(function (x, y) {
+            var ix = SECTION_PRESETS.indexOf(x.name), iy = SECTION_PRESETS.indexOf(y.name);
+            return (ix === -1 ? 99 : ix) - (iy === -1 ? 99 : iy);
+          });
+        }
+        renderSectionsEditor();
+      });
+    }
     var addSectionBtn = $('#addSectionBtn');
     if (addSectionBtn) addSectionBtn.addEventListener('click', addSection);
     var sectionsEditor = $('#sectionsEditor');

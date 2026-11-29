@@ -17,13 +17,15 @@ npm test                      # Node >= 20, sem dependências
 ## Recursos
 
 - **Repertório** — cantores e músicas com preenchimento automático (foto, gênero, tom,
-  letra e vídeos), filtros, busca, ordenação e abas Músicas/Cantores.
+  letra e vídeos), filtros, busca, ordenação e abas Músicas/Cantores. Os cadastros abrem
+  em tela cheia, "no holofote": você escreve o nome como ele vai aparecer e vê os dados
+  chegarem.
 - **Ficha da música** — trechos marcados A/B/C, letra, mini player de vídeos, círculo das
   quintas com o tom e o relativo, atividade e ações rápidas.
 - **Ensaios** — revisões SM-2, avaliação `0`–`5` por trecho (também por teclado),
   progresso da sessão, círculo das quintas e letra consultável.
-- **Setlists** — a ordem do show com as músicas do repertório; arraste para adicionar,
-  remover e reordenar.
+- **Setlists** — a ordem do show com as músicas do repertório: escolha já no cadastro,
+  tocando nas músicas na ordem, e depois arraste para reordenar.
 - **Geral** — paleta `Ctrl/⌘ + K`, drawers, ícones SVG próprios, backup/importação JSON
   e importação de CSV (`música,cantor`) em Ajustes, dados de teste, sincronização entre
   abas e acessibilidade por teclado.
