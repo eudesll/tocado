@@ -82,7 +82,14 @@ test('modal sai animado e libera a tela', async ({ page }) => {
   await page.getByRole('button', { name: /^Música$/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Nova música' });
   await expect(dialog).toBeVisible();
+  // Registra a passagem pelo estado de saída sem depender do intervalo de consulta do teste.
+  await page.evaluate(() => {
+    window.__sawClosing = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.modal-layer[data-closing]')) window.__sawClosing = true;
+    }).observe(document.body, { subtree: true, attributes: true, childList: true });
+  });
   await page.keyboard.press('Escape');
-  await expect(page.locator('.modal-layer[data-closing]')).toHaveCount(1);
   await expect(page.locator('.modal-layer')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__sawClosing)).toBe(true);
 });

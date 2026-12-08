@@ -96,6 +96,19 @@ export function ModalShell({
     };
   }, []);
 
+  // Esc fecha mesmo antes de o foco entrar na janela (ele chega ~30 ms depois).
+  // Dentro da janela, o onKeyDown abaixo trata primeiro e marca o evento.
+  useEffect(() => {
+    const onDocKey = (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        close();
+      }
+    };
+    document.addEventListener('keydown', onDocKey);
+    return () => document.removeEventListener('keydown', onDocKey);
+  }, [close]);
+
   const onKeyDown = (e) => {
     if (e.key === 'Escape' && !e.defaultPrevented) {
       e.preventDefault();
