@@ -3,17 +3,18 @@ import { useMemo } from 'react';
 import { Icon } from './Icon.jsx';
 import { useStore } from '../state/store.jsx';
 import { getSinger, singerPhoto, cardOf, masteryOf, isDueSong, singerName } from '../state/selectors.js';
-import { hueOf } from '../lib/text.js';
+import { hueOf, plural } from '../lib/text.js';
 import { formatDuration, formatDayShort, daysUntil, dueLabel } from '../lib/format.js';
 import { CIRCLE_MAJOR, CIRCLE_MINOR, circleIndex, songKeyLabel, keyDisplayName } from '../lib/music.js';
 import { safeUrl } from '../lib/sanitize.ts';
 import { todayIndex } from '../lib/srs.ts';
 import { confidenceLabel } from '../lib/songKey.js';
 
+import { t } from '../i18n/index.ts';
 /** Dica discreta: aparece no hover/foco do ícone de informação. */
 export function Tip({ children }) {
   return (
-    <button type="button" className="tip" aria-label={'Dica: ' + children}>
+    <button type="button" className="tip" aria-label={t('Dica: {texto}', { texto: children })}>
       <Icon name="info" />
       <span className="tip-body" role="tooltip" aria-hidden="true">
         {children}
@@ -36,7 +37,7 @@ export function MasteryRing({ value, size = 36 }) {
   const r = 15;
   const c = 2 * Math.PI * r;
   return (
-    <svg className="ring" viewBox="0 0 36 36" width={size} height={size} role="img" aria-label={'Domínio ' + pct + '%'}>
+    <svg className="ring" viewBox="0 0 36 36" width={size} height={size} role="img" aria-label={t('Domínio {pct}%', { pct })}>
       <circle className="ring-bg" cx="18" cy="18" r={r} />
       <circle
         className="ring-fg"
@@ -92,20 +93,22 @@ export function Avatar({ singer, size = 40 }) {
       </span>
     );
   }
-  return <img className="avatar" style={style} src={photo} alt={singer ? 'Foto de ' + singer.name : ''} loading="lazy" />;
+  return <img className="avatar" style={style} src={photo} alt={singer ? t('Foto de {nome}', { nome: singer.name }) : ''} loading="lazy" />;
 }
 
 /** Selo de tom: mostra se foi estimado automaticamente e com que confiança. */
 export function KeyChip({ song }) {
-  if (!song.key) return song.keyPending ? <span className="chip">Buscando tom…</span> : null;
+  if (!song.key) return song.keyPending ? <span className="chip">{t('Buscando tom…')}</span> : null;
   const label = songKeyLabel(song);
   const conf = confidenceLabel(song.keyConfidence);
-  const title = [song.keySource, song.keyMatch && 'Faixa encontrada: ' + song.keyMatch].filter(Boolean).join(' · ');
+  const title = [song.keySource && t(song.keySource), song.keyMatch && t('Faixa encontrada: {faixa}', { faixa: song.keyMatch })]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <span className={'chip' + (conf === 'baixa' ? ' chip-warn' : '')} title={title || undefined}>
       {label}
-      {song.keyAlt && <small> ou {keyDisplayName(song.keyAlt) || song.keyAlt}</small>}
-      {conf && <small> · estimado, confiança {conf}</small>}
+      {song.keyAlt && <small> {t('ou {tom}', { tom: keyDisplayName(song.keyAlt) || song.keyAlt })}</small>}
+      {conf && <small> · {t('estimado, confiança {nivel}', { nivel: t(conf) })}</small>}
     </span>
   );
 }
@@ -113,7 +116,7 @@ export function KeyChip({ song }) {
 export function DueChip({ song }) {
   const card = cardOf(song);
   const due = isDueSong(song);
-  return <span className={'chip' + (due && daysUntil(card.due) < 0 ? ' chip-hot' : '')}>{due ? dueLabel(card) : 'Ensaio em dia'}</span>;
+  return <span className={'chip' + (due && daysUntil(card.due) < 0 ? ' chip-hot' : '')}>{due ? dueLabel(card) : t('Ensaio em dia')}</span>;
 }
 
 /** Capa de música para as grades: abre a ficha (ou o ensaio) e traz ações próprias. */
@@ -126,7 +129,12 @@ export function DiscTile({ song, onOpen, openLabel, actions }) {
   return (
     <article className="disc-tile" style={{ '--h': hueOf(singer ? singer.name : song.title) }}>
       {photo && <img className="disc-tile-photo" src={photo} alt="" loading="lazy" />}
-      <button type="button" className="disc-tile-open" onClick={onOpen} aria-label={(openLabel || 'Abrir ficha de ') + song.title} />
+      <button
+        type="button"
+        className="disc-tile-open"
+        onClick={onOpen}
+        aria-label={t(openLabel || 'Abrir ficha de {nome}', { nome: song.title })}
+      />
       <div className="disc-tile-top">
         {facts ? <span className="disc-tile-key">{facts}</span> : <span />}
         {due && (
@@ -137,8 +145,8 @@ export function DiscTile({ song, onOpen, openLabel, actions }) {
         )}
       </div>
       <div className="disc-tile-body">
-        <h3>{song.title}</h3>
-        <p>{singer ? singer.name : 'Sem cantor'}</p>
+        <h3 title={song.title}>{song.title}</h3>
+        <p>{singer ? singer.name : t('Sem cantor')}</p>
         <div className="disc-tile-foot">
           <MasteryRing value={masteryOf(song)} />
           {actions && <div className="disc-tile-acts">{actions}</div>}
@@ -180,13 +188,14 @@ export function DiscHero({ song, eyebrow, chips, actions, headingLevel = 2 }) {
         <Tag className={'disc-hero-title' + size} tabIndex={-1} data-autofocus>
           {song.title}
         </Tag>
-        <p className="disc-hero-who">{singerName(state, song.singerId) || 'Sem cantor'}</p>
+        <p className="disc-hero-who">{singerName(state, song.singerId) || t('Sem cantor')}</p>
         {chips && <div className="chips">{chips}</div>}
         <div className="disc-hero-foot">
           <span className="disc-hero-ring">
             <MasteryRing value={mastery} size={48} />
             <span>
-              <strong>{mastery}%</strong>de domínio
+              <strong>{mastery}%</strong>
+              {t('de domínio')}
             </span>
           </span>
           {actions && <div className="disc-hero-acts">{actions}</div>}
@@ -221,15 +230,13 @@ export function ActivityWave({ events, days }) {
   return (
     <section className="wave-section">
       <div className="wave-head">
-        <span>Últimos {days} dias</span>
-        <span>
-          {active} {active === 1 ? 'dia ativo' : 'dias ativos'}
-        </span>
+        <span>{t('Últimos {n} dias', { n: days })}</span>
+        <span>{plural(active, 'dia ativo', 'dias ativos')}</span>
       </div>
       <div
         className="wave"
         role="img"
-        aria-label={'Atividade nos últimos ' + days + ' dias: ' + active + (active === 1 ? ' dia ativo' : ' dias ativos')}
+        aria-label={t('Atividade nos últimos {n} dias: {ativos}', { n: days, ativos: plural(active, 'dia ativo', 'dias ativos') })}
       >
         {bars.map((b, i) => (
           <span
@@ -239,7 +246,7 @@ export function ActivityWave({ events, days }) {
             title={
               formatDayShort(b.day) +
               ' · ' +
-              (b.n ? b.n + (b.n === 1 ? ' atividade' : ' atividades') + '\n' + b.labels.join('\n') : 'sem atividade')
+              (b.n ? plural(b.n, 'atividade', 'atividades') + '\n' + b.labels.join('\n') : t('sem atividade'))
             }
           />
         ))}
@@ -287,7 +294,7 @@ export function CircleOfFifths({ songKey }) {
       className="cf-svg"
       viewBox="0 0 200 200"
       role="img"
-      aria-label={songKey ? 'Círculo das quintas com o tom ' + songKey + ' destacado' : 'Círculo das quintas'}
+      aria-label={songKey ? t('Círculo das quintas com o tom {tom} destacado', { tom: songKey }) : t('Círculo das quintas')}
     >
       {cells}
       <circle className="cf-center" cx="100" cy="100" r="30" />

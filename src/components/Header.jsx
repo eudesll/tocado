@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { hrefFor } from '../state/router.js';
 
+import { t } from '../i18n/index.ts';
 const NAV = [
   { view: 'dashboard', label: 'Hoje', icon: 'today' },
   { view: 'songs', label: 'Repertório', icon: 'library' },
@@ -50,18 +51,18 @@ export function Header({ view, dueCount, theme, onToggleTheme, onOpenPalette }) 
 
   return (
     <header className="app-header">
-      <a className="brand" href={hrefFor('dashboard')} aria-label="Tocadô — Hoje">
+      <a className="brand" href={hrefFor('dashboard')} aria-label={t('Tocadô — Hoje')}>
         <img className="brand-mark" src="./icons/icon.svg" alt="" width="26" height="26" />
         <span className="brand-name">Tocadô</span>
       </a>
-      <nav className="nav" ref={navRef} aria-label="Navegação principal" data-ready={ready ? '' : undefined}>
+      <nav className="nav" ref={navRef} aria-label={t('Navegação principal')} data-ready={ready ? '' : undefined}>
         <span className="nav-highlight" ref={hlRef} aria-hidden="true" />
         {NAV.map((item) => (
           <a key={item.view} href={hrefFor(item.view)} className="nav-item" aria-current={active === item.view ? 'page' : undefined}>
             <Icon name={item.icon} className="nav-icon" />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
             {item.view === 'practice' && dueCount > 0 && (
-              <span className="badge" aria-label={dueCount + ' pendentes'}>
+              <span className="badge" aria-label={t('{n} pendentes', { n: dueCount })}>
                 {dueCount}
               </span>
             )}
@@ -69,9 +70,9 @@ export function Header({ view, dueCount, theme, onToggleTheme, onOpenPalette }) 
         ))}
       </nav>
       <div className="header-tools">
-        <button type="button" className="tool-btn" onClick={onOpenPalette} title="Buscar ou executar comando (Ctrl/⌘ + K)">
+        <button type="button" className="tool-btn" onClick={onOpenPalette} title={t('Buscar ou executar comando (Ctrl/⌘ + K)')}>
           <Icon name="search" />
-          <span className="sr-only">Buscar ou executar comando</span>
+          <span className="sr-only">{t('Buscar ou executar comando')}</span>
           <kbd className="tool-kbd">Ctrl K</kbd>
         </button>
         <button
@@ -79,8 +80,8 @@ export function Header({ view, dueCount, theme, onToggleTheme, onOpenPalette }) 
           className="tool-btn"
           onClick={onToggleTheme}
           aria-pressed={theme === 'dark'}
-          title={'Tema ' + (theme === 'dark' ? 'palco (escuro)' : 'matinê (claro)') + ' — clique para alternar'}
-          aria-label={'Ativar tema ' + (theme === 'dark' ? 'claro' : 'escuro')}
+          title={theme === 'dark' ? t('Tema palco (escuro) — clique para alternar') : t('Tema matinê (claro) — clique para alternar')}
+          aria-label={theme === 'dark' ? t('Ativar tema claro') : t('Ativar tema escuro')}
         >
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
@@ -88,8 +89,8 @@ export function Header({ view, dueCount, theme, onToggleTheme, onOpenPalette }) 
           className="tool-btn"
           href={hrefFor('data')}
           aria-current={view === 'data' ? 'page' : undefined}
-          title="Ajustes e dados"
-          aria-label="Ajustes e dados"
+          title={t('Ajustes e dados')}
+          aria-label={t('Ajustes e dados')}
         >
           <Icon name="settings" />
         </a>

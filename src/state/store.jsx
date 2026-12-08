@@ -22,6 +22,7 @@ import { useToast } from './toast.jsx';
 import { onServiceIssue } from '../lib/http.js';
 import { logError } from '../lib/errorLog.js';
 
+import { t } from '../i18n/index.ts';
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children, initialState }) {
@@ -70,10 +71,13 @@ export function StoreProvider({ children, initialState }) {
       lastShown[key] = Date.now();
       toast.show(
         reason === 'offline'
-          ? 'Sem internet agora: tom, letra e fotos ficam para quando a conexão voltar.'
-          : service +
-              (reason === 'timeout' ? ' demorou demais para responder.' : ' está fora do ar ou recusou a conexão.') +
-              ' O que faltou fica para depois — tente de novo mais tarde.',
+          ? t('Sem internet agora: tom, letra e fotos ficam para quando a conexão voltar.')
+          : t(
+              reason === 'timeout'
+                ? '{servico} demorou demais para responder. O que faltou fica para depois — tente de novo mais tarde.'
+                : '{servico} está fora do ar ou recusou a conexão. O que faltou fica para depois — tente de novo mais tarde.',
+              { servico: service }
+            ),
         { duration: 6000 }
       );
     });
@@ -93,7 +97,7 @@ export function StoreProvider({ children, initialState }) {
       Storage.save(db).then((ok) => {
         if (!ok) {
           logError('armazenamento', 'Falha ao salvar no ' + Storage.backend);
-          toast.show('Não foi possível salvar. Exporte um backup em Ajustes para não perder dados.');
+          toast.show(t('Não foi possível salvar. Exporte um backup em Ajustes para não perder dados.'));
           return;
         }
         Storage.clearPending(); // gravou: a cópia de emergência (se houver) ficou velha
@@ -136,7 +140,7 @@ export function StoreProvider({ children, initialState }) {
         const ready = withCards(state);
         ref.current = ready;
         setDb(ready);
-        toast.show('Dados sincronizados a partir de outra aba.');
+        toast.show(t('Dados sincronizados a partir de outra aba.'));
       });
     };
     return () => bc.close();
@@ -150,16 +154,16 @@ export function StoreProvider({ children, initialState }) {
       const afterRevision = revision.current;
       toast.show(message, {
         action: {
-          label: 'Desfazer',
+          label: t('Desfazer'),
           run: () => {
             if (revision.current !== afterRevision) {
-              toast.show('Não dá mais para desfazer: houve outras mudanças depois.');
+              toast.show(t('Não dá mais para desfazer: houve outras mudanças depois.'));
               return;
             }
             ref.current = before;
             revision.current++;
             setDb(before);
-            toast.show('Desfeito.');
+            toast.show(t('Desfeito.'));
           }
         },
         duration: 7000

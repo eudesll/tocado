@@ -10,13 +10,13 @@ const shapes = (c) => {
 test('notas e nomes dos acordes', () => {
   const am7 = chordInfo('A', 'm7');
   assert.equal(am7.symbol, 'Am7');
-  assert.equal(am7.namePt, 'Lá menor com sétima');
+  assert.equal(am7.nameLocal, 'Lá menor com sétima');
   assert.deepEqual(
     am7.notes.map((n) => n.name),
     ['A', 'C', 'E', 'G']
   );
   assert.deepEqual(
-    chordInfo('F', '').notes.map((n) => n.namePt),
+    chordInfo('F', '').notes.map((n) => n.nameLocal),
     ['Fá', 'Lá', 'Dó']
   );
   assert.deepEqual(

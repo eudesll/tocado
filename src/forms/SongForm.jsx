@@ -19,6 +19,7 @@ import { formatDuration } from '../lib/format.js';
 import { fold, hueOf } from '../lib/text.js';
 import { getSinger, singerPhoto, singerName } from '../state/selectors.js';
 
+import { t, tx } from '../i18n/index.ts';
 const KEY_PATTERN = /^[A-G](#|b)?m?$/;
 
 /** "4:56" ou "4,9" → minutos (decimal). Vazio → null. */
@@ -45,6 +46,8 @@ function useFlash() {
 }
 
 export function SongForm({ song }) {
+  // Trechos sugeridos no idioma atual (é o nome que fica salvo no trecho).
+  const presets = SECTION_PRESETS.map((p) => t(p));
   const { state, actions } = useStore();
   const toast = useToast();
   const { close } = useModal();
@@ -75,7 +78,9 @@ export function SongForm({ song }) {
   const [lyricsInfo, setLyricsInfo] = useState(song ? { source: song.lyricsSource, match: song.lyricsMatch } : {});
   const [sections, setSections] = useState(song ? song.sections.map((s) => ({ ...s })) : []);
   const [keyStatus, setKeyStatus] = useState(
-    song && song.keySource ? 'Origem do tom: ' + song.keySource : 'Tom, duração e letra chegam sozinhos ao escolher quem canta.'
+    song && song.keySource
+      ? t('Origem do tom: {origem}', { origem: t(song.keySource) })
+      : t('Tom, duração e letra chegam sozinhos ao escolher quem canta.')
   );
   const [lyricsStatus, setLyricsStatus] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,14 +108,14 @@ export function SongForm({ song }) {
   const exact = state.singers.find((sg) => fold(sg.name) === fold(singerText));
 
   /* ---------------- Busca automática ---------------- */
-  const searchKey = (t, sid, force) => {
-    if (!t || !sid || (!force && (keyEdited || key))) return;
+  const searchKey = (songTitle, sid, force) => {
+    if (!songTitle || !sid || (!force && (keyEdited || key))) return;
     const token = ++keyToken.current;
-    setKeyStatus('Pesquisando o tom de “' + t + '” na internet…');
-    SongKey.search(singerName(state, sid), t).then((r) => {
+    setKeyStatus(t('Pesquisando o tom de “{nome}” na internet…', { nome: songTitle }));
+    SongKey.search(singerName(state, sid), songTitle).then((r) => {
       if (!alive.current || token !== keyToken.current) return;
       if (!r) {
-        setKeyStatus('Não foi possível determinar o tom desta música.');
+        setKeyStatus(t('Não foi possível determinar o tom desta música.'));
         return;
       }
       if (r.key) {
@@ -131,34 +136,32 @@ export function SongForm({ song }) {
       const conf = SongKey.confidenceLabel(r.keyConfidence);
       setKeyStatus(
         r.key
-          ? 'Tom estimado' +
-              (conf ? ' com confiança ' + conf : '') +
-              (r.match ? ' · faixa “' + r.match + '”' : '') +
-              (conf === 'baixa' ? ' — confira e corrija se precisar.' : '.')
-          : 'Tom não identificado' + (r.durationMin ? ', mas a duração foi preenchida.' : '.')
+          ? (conf ? t('Tom estimado com confiança {nivel}', { nivel: t(conf) }) : t('Tom estimado')) +
+              (r.match ? ' · ' + t('faixa “{faixa}”', { faixa: r.match }) : '') +
+              (conf === 'baixa' ? ' — ' + t('confira e corrija se precisar.') : '.')
+          : r.durationMin
+            ? t('Tom não identificado, mas a duração foi preenchida.')
+            : t('Tom não identificado.')
       );
     });
   };
 
-  const searchLyrics = (t, sid) => {
-    if (!t || !sid || lyricsEdited || lyrics) return;
+  const searchLyrics = (songTitle, sid) => {
+    if (!songTitle || !sid || lyricsEdited || lyrics) return;
     const token = ++lyricsToken.current;
-    setLyricsStatus('Carregando letra…');
-    SongLyrics.search(singerName(state, sid), t).then((r) => {
+    setLyricsStatus(t('Carregando letra…'));
+    SongLyrics.search(singerName(state, sid), songTitle).then((r) => {
       if (!alive.current || token !== lyricsToken.current) return;
       if (r && r.lyrics) {
         setLyrics((cur) => (lyricsEdited && cur ? cur : r.lyrics));
         setLyricsInfo({ source: r.source, match: r.match });
         setLyricsStatus(
-          'Letra encontrada (' +
-            r.source +
-            (r.match ? ' · “' + r.match + '”' : '') +
-            ')' +
-            (r.exact === false ? ' — o artista não bate exatamente, confira.' : '.')
+          t('Letra encontrada ({fonte})', { fonte: t(r.source) + (r.match ? ' · “' + r.match + '”' : '') }) +
+            (r.exact === false ? ' — ' + t('o artista não bate exatamente, confira.') : '.')
         );
         triggerFlash('lyrics');
       } else {
-        setLyricsStatus('Letra não encontrada — você pode colar a letra abaixo.');
+        setLyricsStatus(t('Letra não encontrada — você pode colar a letra abaixo.'));
       }
     });
   };
@@ -183,28 +186,28 @@ export function SongForm({ song }) {
     actions.enrichSinger(id, name);
     setSingerId(id);
     setMenuOpen(false);
-    toast.show('Cantor “' + name + '” cadastrado. Buscando foto e gênero…');
+    toast.show(t('Cantor “{nome}” cadastrado. Buscando foto e gênero…', { nome: name }));
     searchKey(title.trim(), id);
     searchLyrics(title.trim(), id);
   };
 
   // Nome digitado igual a um cantor existente: associa sozinho.
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (exact && exact.id !== singerId) selectSinger(exact);
       if (!exact && singerId && fold(singerName(state, singerId)) !== fold(singerText)) setSingerId(null);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [singerText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Título mudou: refaz a busca depois de uma pausa.
   useEffect(() => {
     if (!singerId) return undefined;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       searchKey(title.trim(), singerId);
       searchLyrics(title.trim(), singerId);
     }, 700);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------------- Trechos ---------------- */
@@ -215,29 +218,29 @@ export function SongForm({ song }) {
       const next = [...list, { id: generateId('section'), name, confidence: 3 }];
       // Mantém os trechos padrão na ordem natural da música.
       return next.sort((a, b) => {
-        const ia = SECTION_PRESETS.indexOf(a.name);
-        const ib = SECTION_PRESETS.indexOf(b.name);
+        const ia = presets.indexOf(a.name);
+        const ib = presets.indexOf(b.name);
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
       });
     });
   };
-  const custom = sections.filter((s) => !SECTION_PRESETS.some((p) => fold(p) === fold(s.name)) || !s.name);
+  const custom = sections.filter((s) => !presets.some((p) => fold(p) === fold(s.name)) || !s.name);
 
   /* ---------------- Salvar ---------------- */
   const submit = () => {
-    const t = title.trim();
-    if (!t) {
-      toast.show('Dê um nome à música.');
+    const trimmed = title.trim();
+    if (!trimmed) {
+      toast.show(t('Dê um nome à música.'));
       titleRef.current && titleRef.current.focus();
       return;
     }
     const k = key.trim();
     if (k && !KEY_PATTERN.test(k)) {
-      toast.show('Tom inválido. Use, por exemplo, C, F#m ou Bb.');
+      toast.show(t('Tom inválido. Use, por exemplo, C, F#m ou Bb.'));
       return;
     }
     const values = {
-      title: t,
+      title: trimmed,
       singerId: singerId || null,
       genre: genre.trim(),
       difficulty: Number(difficulty) || 1,
@@ -262,7 +265,7 @@ export function SongForm({ song }) {
     };
     const id = actions.saveSong(values, song && song.id);
     close();
-    toast.show(editing ? 'Música atualizada.' : '“' + t + '” entrou no repertório.');
+    toast.show(editing ? t('Música atualizada.') : t('“{nome}” entrou no repertório.', { nome: trimmed }));
     if (!values.key || !values.lyrics) actions.enrichSong(id, { key: !values.key && !keyEdited, lyrics: !values.lyrics && !lyricsEdited });
   };
 
@@ -292,9 +295,9 @@ export function SongForm({ song }) {
   return (
     <ModalShell
       spot
-      title={editing ? 'Editar música' : 'Nova música'}
-      hint={editing ? 'ajuste o que precisar' : 'escreva como vai aparecer no holofote'}
-      submitLabel={editing ? 'Salvar música' : 'Pôr no repertório'}
+      title={editing ? t('Editar música') : t('Nova música')}
+      hint={editing ? t('ajuste o que precisar') : t('escreva como vai aparecer no holofote')}
+      submitLabel={editing ? t('Salvar música') : t('Pôr no repertório')}
       onSubmit={submit}
     >
       <div className="spot-form">
@@ -307,7 +310,7 @@ export function SongForm({ song }) {
           }}
         />
         <label className="sr-only" htmlFor="songTitle">
-          Nome da música
+          {t('Nome da música')}
         </label>
         <input
           id="songTitle"
@@ -318,7 +321,7 @@ export function SongForm({ song }) {
           autoComplete="off"
           spellCheck="false"
           enterKeyHint="done"
-          placeholder="Nome da música"
+          placeholder={t('Nome da música')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -332,7 +335,7 @@ export function SongForm({ song }) {
             aria-autocomplete="list"
             aria-expanded={menuOpen}
             aria-controls="singerMenu"
-            placeholder="quem canta"
+            placeholder={t('quem canta')}
             value={singerText}
             onChange={(e) => {
               setSingerText(e.target.value);
@@ -345,7 +348,7 @@ export function SongForm({ song }) {
           />
         </div>
         {menuOpen && (
-          <div className="spot-sugs" id="singerMenu" role="listbox" aria-label="Sugestões de cantores">
+          <div className="spot-sugs" id="singerMenu" role="listbox" aria-label={t('Sugestões de cantores')}>
             {matches.map((sg, i) => (
               <button
                 key={sg.id}
@@ -373,17 +376,20 @@ export function SongForm({ song }) {
                   createSinger();
                 }}
               >
-                + Cadastrar “{singerText.trim()}”
+                {t('+ Cadastrar “{nome}”', { nome: singerText.trim() })}
               </button>
             )}
-            {!matches.length && !singerText.trim() && <span className="muted small">Digite o nome de quem canta.</span>}
+            {!matches.length && !singerText.trim() && <span className="muted small">{t('Digite o nome de quem canta.')}</span>}
           </div>
         )}
 
         <div className="spot-facts">
           <label className={'spot-fact' + flashCls('key')}>
             <small>
-              Tom{keyInfo.keySource && !keyEdited && key ? <em> · {confLabel ? 'estimado (' + confLabel + ')' : 'automático'}</em> : null}
+              {t('Tom')}
+              {keyInfo.keySource && !keyEdited && key ? (
+                <em> · {confLabel ? t('estimado ({nivel})', { nivel: t(confLabel) }) : t('automático')}</em>
+              ) : null}
             </small>
             <input
               autoComplete="off"
@@ -393,7 +399,7 @@ export function SongForm({ song }) {
               onChange={(e) => {
                 setKey(e.target.value.trim());
                 setKeyEdited(true);
-                setKeyStatus(e.target.value ? 'Tom informado por você.' : 'Tom vazio — a busca automática roda ao salvar.');
+                setKeyStatus(e.target.value ? t('Tom informado por você.') : t('Tom vazio — a busca automática roda ao salvar.'));
               }}
             />
           </label>
@@ -403,7 +409,7 @@ export function SongForm({ song }) {
               type="text"
               inputMode="numeric"
               placeholder="0:00"
-              aria-label="Duração (minutos:segundos)"
+              aria-label={t('Duração (minutos:segundos)')}
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
             />
@@ -427,7 +433,9 @@ export function SongForm({ song }) {
         <p className={'spot-note' + (confLabel === 'baixa' && !keyEdited ? ' warn' : '')}>{keyStatus}</p>
         {key && !keyEdited && keyInfo.keyAlt && (
           <p className="spot-note">
-            Pode ser também <b>{keyDisplayName(keyInfo.keyAlt) || keyInfo.keyAlt}</b> (a relativa, com as mesmas notas).{' '}
+            {tx('Pode ser também {tom} (a relativa, com as mesmas notas).', {
+              tom: <b key="k">{keyDisplayName(keyInfo.keyAlt) || keyInfo.keyAlt}</b>
+            })}{' '}
             <button
               type="button"
               className="link"
@@ -437,7 +445,7 @@ export function SongForm({ song }) {
                 setKey(other);
               }}
             >
-              Usar {keyInfo.keyAlt}
+              {t('Usar {tom}', { tom: keyInfo.keyAlt })}
             </button>
           </p>
         )}
@@ -451,17 +459,17 @@ export function SongForm({ song }) {
                 setKey('');
                 setKeyEdited(true);
                 setKeyInfo({});
-                setKeyStatus('Digite o tom correto (ex.: C, F#m, Bb).');
+                setKeyStatus(t('Digite o tom correto (ex.: C, F#m, Bb).'));
               }}
             >
-              Não é esse tom? Corrigir
+              {t('Não é esse tom? Corrigir')}
             </button>
           </p>
         )}
 
-        <p className="spot-label">Trechos para ensaiar</p>
+        <p className="spot-label">{t('Trechos para ensaiar')}</p>
         <div className="spot-parts">
-          {SECTION_PRESETS.map((p) => (
+          {presets.map((p) => (
             <button key={p} type="button" className="spot-part" aria-pressed={hasPreset(p)} onClick={() => togglePreset(p)}>
               {p}
             </button>
@@ -473,14 +481,14 @@ export function SongForm({ song }) {
               <div className="section-edit" key={sec.id}>
                 <input
                   value={sec.name}
-                  placeholder={'Trecho ' + (i + 1)}
-                  aria-label={'Nome do trecho ' + (i + 1)}
+                  placeholder={t('Trecho {n}', { n: i + 1 })}
+                  aria-label={t('Nome do trecho {n}', { n: i + 1 })}
                   onChange={(e) => setSections((list) => list.map((s) => (s.id === sec.id ? { ...s, name: e.target.value } : s)))}
                 />
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label={'Remover trecho ' + (i + 1)}
+                  aria-label={t('Remover trecho {n}', { n: i + 1 })}
                   onClick={() => setSections((list) => list.filter((s) => s.id !== sec.id))}
                 >
                   ×
@@ -494,14 +502,17 @@ export function SongForm({ song }) {
           className="spot-link"
           onClick={() => setSections((list) => [...list, { id: generateId('section'), name: '', confidence: 3 }])}
         >
-          + Outro trecho
+          {t('+ Outro trecho')}
         </button>
 
         <details className={'spot-lyrics' + flashCls('lyrics')}>
-          <summary>Letra da música{lyrics ? ' · ' + lyrics.split('\n').filter(Boolean).length + ' versos' : ''}</summary>
+          <summary>
+            {t('Letra da música')}
+            {lyrics ? ' · ' + lyrics.split('\n').filter(Boolean).length + ' versos' : ''}
+          </summary>
           <textarea
-            aria-label="Letra da música"
-            placeholder="A letra é buscada automaticamente; você também pode colar ou editar aqui."
+            aria-label={t('Letra da música')}
+            placeholder={t('A letra é buscada automaticamente; você também pode colar ou editar aqui.')}
             value={lyrics}
             onChange={(e) => {
               setLyrics(e.target.value);

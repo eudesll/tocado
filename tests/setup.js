@@ -15,3 +15,4 @@ if (!window.matchMedia) {
 }
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function () {};
 if (!window.requestAnimationFrame) window.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+localStorage.setItem('tocado_idioma', 'pt');

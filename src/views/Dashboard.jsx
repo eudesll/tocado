@@ -22,6 +22,7 @@ import { songKeyLabel } from '../lib/music.js';
 import { hueOf, pad2 } from '../lib/text.js';
 import { safeUrl } from '../lib/sanitize.ts';
 
+import { t } from '../i18n/index.ts';
 // A entrada coreografada roda só na primeira visita da sessão: Hoje é aberta
 // várias vezes ao dia, e animação frequente cansa.
 let introPlayed = false;
@@ -39,10 +40,7 @@ function Spot({ unit, index, total }) {
   return (
     <>
       <p className="eyebrow">
-        Próxima no ensaio ·{' '}
-        <b>
-          {index + 1} de {total}
-        </b>
+        {t('Próxima no ensaio')} · <b>{t('{n} de {total}', { n: index + 1, total })}</b>
       </p>
       <div className="spot-title-wrap">
         <span className="spot-ghost" aria-hidden="true">
@@ -55,13 +53,102 @@ function Spot({ unit, index, total }) {
         {key && <span className="chip">{key}</span>}
         {unit.section && (
           <span className="chip">
-            Trecho {unit.mark} · {unit.section.name}
+            {t('Trecho {letra}', { letra: unit.mark })} · {unit.section.name}
           </span>
         )}
         <span className={'chip' + (late ? ' chip-hot' : '')}>{dueLabel(unit.card)}</span>
-        <span className="chip">{unit.mastery}% de domínio</span>
+        <span className="chip">{t('{pct}% de domínio', { pct: unit.mastery })}</span>
       </div>
     </>
+  );
+}
+
+const STEPS_KEY = 'tocado_primeiros_passos';
+
+/** Primeiros passos: três etapas que se marcam sozinhas conforme o uso. */
+function FirstSteps({ onAddSong }) {
+  const { state } = useStore();
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(STEPS_KEY) === 'ok';
+    } catch (e) {
+      return false;
+    }
+  });
+  const firstSong = state.songs[0];
+  const withSections = state.songs.find((s) => s.sections && s.sections.length);
+  const steps = [
+    {
+      done: state.songs.length > 0,
+      title: t('Adicione uma música'),
+      text: t('Digite o nome: tom, letra e foto do artista chegam sozinhos.'),
+      action: (
+        <button type="button" className="btn btn-primary btn-sm" onClick={onAddSong}>
+          <Icon name="plus" /> {t('Adicionar música')}
+        </button>
+      )
+    },
+    {
+      done: !!withSections,
+      title: t('Marque os trechos'),
+      text: t('Verso, refrão, ponte: o ensaio avalia cada trecho e começa pelo mais fraco.'),
+      action: firstSong ? (
+        <a className="btn btn-line btn-sm" href={'#/musica/' + encodeURIComponent(firstSong.id)}>
+          {t('Abrir a ficha')}
+        </a>
+      ) : null
+    },
+    {
+      done: state.sessions.length > 0,
+      title: t('Faça o primeiro ensaio'),
+      text: t('Toque, diga como cada trecho saiu e o app marca o próximo ensaio.'),
+      action: firstSong ? (
+        <a className="btn btn-line btn-sm" href="#/ensaios">
+          {t('Ir para Ensaios')}
+        </a>
+      ) : null
+    }
+  ];
+  const doneCount = steps.filter((x) => x.done).length;
+  if (hidden || doneCount === steps.length) return null;
+  const hide = () => {
+    try {
+      localStorage.setItem(STEPS_KEY, 'ok');
+    } catch (e) {
+      /* sem armazenamento: some só nesta visita */
+    }
+    setHidden(true);
+  };
+  const next = steps.findIndex((x) => !x.done);
+  return (
+    <section className="first-steps" aria-labelledby="firstStepsTitle">
+      <div className="first-steps-head">
+        <h2 id="firstStepsTitle">{t('Primeiros passos')}</h2>
+        <span className="first-steps-count">
+          {doneCount} de {steps.length}
+        </span>
+        <button type="button" className="link small" onClick={hide}>
+          {t('Já sei usar')}
+        </button>
+      </div>
+      <ol className="first-steps-list">
+        {steps.map((step, i) => (
+          <li key={step.title} className={'first-step' + (step.done ? ' is-done' : '') + (i === next ? ' is-next' : '')}>
+            <span className="first-step-num" aria-hidden="true">
+              {step.done ? <Icon name="check" /> : pad2(i + 1)}
+            </span>
+            <div>
+              <h3>
+                {step.title}
+                {step.done && <span className="sr-only"> {t('(feito)')}</span>}
+              </h3>
+              <p>{step.text}</p>
+              {!step.done && i === next && step.action}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -119,7 +206,7 @@ export function Dashboard({ onAddSong }) {
 
   return (
     <>
-      <section className={'spot' + (intro.current ? ' spot-intro' : '')} aria-label="Sugestão de hoje">
+      <section className={'spot' + (intro.current ? ' spot-intro' : '')} aria-label={t('Sugestão de hoje')}>
         {units.length ? (
           <>
             <div className={'spot-stage' + (swapping ? ' is-swapping' : '')}>
@@ -128,20 +215,20 @@ export function Dashboard({ onAddSong }) {
             <div className="spot-cta">
               {units[current].section ? (
                 <a className="btn btn-primary btn-go" href={hrefFor('practice', units[current].song.id, units[current].section.id)}>
-                  <Icon name="play" /> Ensaiar o trecho {units[current].mark}
+                  <Icon name="play" /> {t('Ensaiar o trecho')} {units[current].mark}
                 </a>
               ) : (
                 <a className="btn btn-primary btn-go" href={hrefFor('practice', units[current].song.id)}>
-                  <Icon name="play" /> Começar ensaio <small>{minutes} min</small>
+                  <Icon name="play" /> {t('Começar ensaio')} <small>{minutes} min</small>
                 </a>
               )}
               {units[current].section ? (
                 <a className="btn btn-line btn-lg" href={hrefFor('practice', units[current].song.id)}>
-                  Música inteira
+                  {t('Música inteira')}
                 </a>
               ) : (
                 <a className="btn btn-line btn-lg" href="#/ensaios">
-                  Ver todos os ensaios
+                  {t('Ver todos os ensaios')}
                 </a>
               )}
             </div>
@@ -149,36 +236,36 @@ export function Dashboard({ onAddSong }) {
         ) : state.songs.length ? (
           <>
             <div className="spot-stage">
-              <p className="eyebrow">Sem pendências</p>
+              <p className="eyebrow">{t('Sem pendências')}</p>
               <div className="spot-title-wrap">
-                <h2 className="spot-title">Tudo em dia.</h2>
+                <h2 className="spot-title">{t('Tudo em dia.')}</h2>
               </div>
-              <p className="spot-who">Nenhum trecho frágil ou ensaio pendente. Escolha uma música para manter o ritmo.</p>
+              <p className="spot-who">{t('Nenhum trecho frágil ou ensaio pendente. Escolha uma música para manter o ritmo.')}</p>
             </div>
             <div className="spot-cta">
               <a className="btn btn-primary btn-go" href="#/repertorio">
-                <Icon name="library" /> Abrir repertório
+                <Icon name="library" /> {t('Abrir repertório')}
               </a>
               <a className="btn btn-line btn-lg" href="#/setlists">
-                Abrir setlists
+                {t('Abrir setlists')}
               </a>
             </div>
           </>
         ) : (
           <>
             <div className="spot-stage">
-              <p className="eyebrow">Primeiro ensaio</p>
+              <p className="eyebrow">{t('Primeiro ensaio')}</p>
               <div className="spot-title-wrap">
-                <h2 className="spot-title">Repertório vazio.</h2>
+                <h2 className="spot-title">{t('Repertório vazio.')}</h2>
               </div>
-              <p className="spot-who">Adicione a primeira música — tom, letra e vídeos chegam sozinhos.</p>
+              <p className="spot-who">{t('Adicione a primeira música — tom, letra e vídeos chegam sozinhos.')}</p>
             </div>
             <div className="spot-cta">
               <button type="button" className="btn btn-primary btn-go" onClick={onAddSong}>
-                <Icon name="plus" /> Adicionar música
+                <Icon name="plus" /> {t('Adicionar música')}
               </button>
               <a className="btn btn-line btn-lg" href="#/ajustes">
-                Importar CSV ou backup
+                {t('Importar CSV ou backup')}
               </a>
             </div>
           </>
@@ -187,7 +274,7 @@ export function Dashboard({ onAddSong }) {
 
       {units.length > 0 && (
         <section className="queue-section">
-          <SectionTitle>Na fila de hoje</SectionTitle>
+          <SectionTitle>{t('Na fila de hoje')}</SectionTitle>
           <div className="queue">
             {units.map((u, i) => {
               const singer = getSinger(state, u.song.singerId);
@@ -203,17 +290,19 @@ export function Dashboard({ onAddSong }) {
                   onClick={() => pick(i)}
                 >
                   {/* O nome acessível soma esta dica ao texto visível do cartão. */}
-                  <span className="sr-only">Pôr no holofote:</span>{' '}
+                  <span className="sr-only">{t('Pôr no holofote:')}</span>{' '}
                   {photo && <img className="queue-photo" src={photo} alt="" loading="lazy" />}
                   <span className="queue-num">{pad2(i + 1)}</span>{' '}
                   <span className="queue-body">
-                    <span className="queue-title">{u.song.title}</span>{' '}
+                    <span className="queue-title" title={u.song.title}>
+                      {u.song.title}
+                    </span>{' '}
                     <span className="queue-meta">
-                      {singer ? singer.name : 'Sem cantor'}
+                      {singer ? singer.name : t('Sem cantor')}
                       {key ? ' · ' + key : ''}
                     </span>{' '}
                     <span className="queue-foot">
-                      <span>{u.section ? 'Trecho ' + u.mark + ' · ' + u.section.name : dueLabel(u.card)}</span>
+                      <span>{u.section ? t('Trecho {letra}', { letra: u.mark }) + ' · ' + u.section.name : dueLabel(u.card)}</span>
                       <MasteryRing value={u.mastery} />
                     </span>
                   </span>
@@ -225,22 +314,24 @@ export function Dashboard({ onAddSong }) {
                 <Icon name="plus" />
               </span>
               <span className="queue-body">
-                <span className="kicker">Repertório</span>
-                <span className="queue-title">Nova música</span>
-                <span className="queue-meta">Digite o nome — tom, letra e foto do artista chegam sozinhos.</span>
+                <span className="kicker">{t('Repertório')}</span>
+                <span className="queue-title">{t('Nova música')}</span>
+                <span className="queue-meta">{t('Digite o nome — tom, letra e foto do artista chegam sozinhos.')}</span>
               </span>
             </button>
           </div>
         </section>
       )}
 
+      <FirstSteps onAddSong={onAddSong} />
+
       <Stats
-        label="Resumo do repertório"
+        label={t('Resumo do repertório')}
         items={[
-          { label: state.songs.length === 1 ? 'Música' : 'Músicas', value: state.songs.length },
-          { label: 'Ensaios para hoje', value: due.length, hot: due.length > 0 },
-          { label: 'Domínio médio', value: avgMastery(state) + '%' },
-          { label: 'Sequência', value: streak, unit: streak === 1 ? 'dia' : 'dias' }
+          { label: state.songs.length === 1 ? t('Música') : t('Músicas'), value: state.songs.length },
+          { label: t('Ensaios para hoje'), value: due.length, hot: due.length > 0 },
+          { label: t('Domínio médio'), value: avgMastery(state) + '%' },
+          { label: t('Sequência'), value: streak, unit: t(streak === 1 ? 'dia' : 'dias') }
         ]}
       />
 
@@ -248,9 +339,9 @@ export function Dashboard({ onAddSong }) {
 
       <div className="two-columns">
         <section>
-          <SectionTitle>Prontidão por música</SectionTitle>
+          <SectionTitle>{t('Prontidão por música')}</SectionTitle>
           {!state.songs.length ? (
-            <p className="muted">As músicas aparecem aqui, da mais frágil para a mais firme.</p>
+            <p className="muted">{t('As músicas aparecem aqui, da mais frágil para a mais firme.')}</p>
           ) : (
             <div className="line-list">
               {ranked.map(({ song, mastery }) => (
@@ -260,10 +351,10 @@ export function Dashboard({ onAddSong }) {
                       {song.title}
                     </button>
                     <span className="line-meta">
-                      {singerName(state, song.singerId) || 'Sem cantor'} · {dueLabel(cardOf(song))}
+                      {singerName(state, song.singerId) || t('Sem cantor')} · {dueLabel(cardOf(song))}
                     </span>
                   </div>
-                  <span className="meter" role="img" aria-label={'Domínio ' + mastery + '%'}>
+                  <span className="meter" role="img" aria-label={t('Domínio {pct}%', { pct: mastery })}>
                     <span style={{ width: Math.max(4, mastery) + '%' }} className={mastery >= 70 ? 'good' : undefined} />
                   </span>
                   <span className="line-pct">{mastery}%</span>
@@ -273,17 +364,18 @@ export function Dashboard({ onAddSong }) {
           )}
         </section>
         <section>
-          <SectionTitle>Últimos ensaios</SectionTitle>
+          <SectionTitle>{t('Últimos ensaios')}</SectionTitle>
           {!sessions.length ? (
-            <p className="muted">Nenhum ensaio registrado ainda.</p>
+            <p className="muted">{t('Nenhum ensaio registrado ainda.')}</p>
           ) : (
             <div className="line-list">
               {sessions.map((s) => (
                 <div className="line-row" key={s.id}>
                   <div className="line-main">
-                    <strong>{s.songTitle || 'Música removida'}</strong>
+                    <strong>{s.songTitle || t('Música removida')}</strong>
                     <span className="line-meta">
-                      {formatDateTime(s.date)} · {gradeLabel(s.grade).toLowerCase()} · próximo em {formatInterval(s.newInterval)}
+                      {formatDateTime(s.date)} · {gradeLabel(s.grade).toLowerCase()} ·{' '}
+                      {t('próximo em {intervalo}', { intervalo: formatInterval(s.newInterval) })}
                     </span>
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { fold } from '../lib/text.js';
 
+import { t } from '../i18n/index.ts';
 export function Palette({ commands, onClose }) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
@@ -71,7 +72,7 @@ export function Palette({ commands, onClose }) {
     >
       {/* O diálogo concentra as setas/Enter do combobox, que é quem tem o foco. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Comandos e busca" onKeyDown={onKeyDown}>
+      <div className="palette" role="dialog" aria-modal="true" aria-label={t('Comandos e busca')} onKeyDown={onKeyDown}>
         <div className="palette-field">
           <Icon name="search" />
           <input
@@ -85,14 +86,14 @@ export function Palette({ commands, onClose }) {
             autoComplete="off"
             spellCheck="false"
             enterKeyHint="go"
-            placeholder="Buscar música, ir para… ou executar um comando"
+            placeholder={t('Buscar música, ir para… ou executar um comando')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <kbd>Esc</kbd>
         </div>
-        <ul className="palette-list" id="paletteList" role="listbox" aria-label="Resultados" ref={list}>
-          {!results.length && <li className="palette-empty">Nada encontrado para essa busca.</li>}
+        <ul className="palette-list" id="paletteList" role="listbox" aria-label={t('Resultados')} ref={list}>
+          {!results.length && <li className="palette-empty">{t('Nada encontrado para essa busca.')}</li>}
           {results.map((item, i) => {
             const header =
               item.group !== lastGroup ? (

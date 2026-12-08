@@ -8,6 +8,7 @@ import { getSong } from '../state/selectors.js';
 import * as YouTube from '../lib/youtube.js';
 import { safeUrl } from '../lib/sanitize.ts';
 
+import { t } from '../i18n/index.ts';
 export function VideosForm({ songId }) {
   const { state, actions } = useStore();
   const toast = useToast();
@@ -19,11 +20,11 @@ export function VideosForm({ songId }) {
   const submit = () => {
     const id = YouTube.parseVideoId(link);
     if (!id) {
-      toast.show('Link inválido. Use uma URL do YouTube ou o ID de 11 caracteres.');
+      toast.show(t('Link inválido. Use uma URL do YouTube ou o ID de 11 caracteres.'));
       return;
     }
     if (song.youtubeVideos.some((v) => v.id === id)) {
-      toast.show('Esse vídeo já está na música.');
+      toast.show(t('Esse vídeo já está na música.'));
       return;
     }
     setBusy(true);
@@ -31,24 +32,24 @@ export function VideosForm({ songId }) {
       actions.addVideo(song.id, v);
       setLink('');
       setBusy(false);
-      toast.show('Vídeo adicionado.');
+      toast.show(t('Vídeo adicionado.'));
     });
   };
 
   const searchHref = safeUrl(song.youtubeSearchUrl) || YouTube.songSearchUrl(song.title, '');
   return (
     <ModalShell
-      title={'Vídeos — ' + song.title}
-      submitLabel="Adicionar vídeo"
-      submitBusy={busy ? 'Buscando vídeo…' : null}
-      cancelLabel="Fechar"
+      title={t('Vídeos — {nome}', { nome: song.title })}
+      submitLabel={t('Adicionar vídeo')}
+      submitBusy={busy ? t('Buscando vídeo…') : null}
+      cancelLabel={t('Fechar')}
       onSubmit={submit}
     >
-      <p className="muted">Encontre interpretações e aulas no YouTube e cole o link aqui para tocar na ficha da música.</p>
+      <p className="muted">{t('Encontre interpretações e aulas no YouTube e cole o link aqui para tocar na ficha da música.')}</p>
       <a className="btn btn-line" href={searchHref} target="_blank" rel="noopener noreferrer">
-        <Icon name="search" /> Buscar no YouTube
+        <Icon name="search" /> {t('Buscar no YouTube')}
       </a>
-      <h3 className="drawer-title">Vídeos da música ({song.youtubeVideos.length})</h3>
+      <h3 className="drawer-title">{t('Vídeos da música ({n})', { n: song.youtubeVideos.length })}</h3>
       {song.youtubeVideos.length ? (
         <div className="video-list">
           {song.youtubeVideos.map((v) => (
@@ -60,22 +61,22 @@ export function VideosForm({ songId }) {
                 <strong>{v.title}</strong>
                 <span className="muted small">{v.channel || 'YouTube'}</span>
                 <button type="button" className="btn btn-ghost btn-sm btn-danger" onClick={() => actions.removeVideo(song.id, v.id)}>
-                  Remover
+                  {t('Remover')}
                 </button>
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <p className="muted small">Nenhum vídeo ainda.</p>
+        <p className="muted small">{t('Nenhum vídeo ainda.')}</p>
       )}
       <div className="field">
-        <label htmlFor="videoLink">Adicionar vídeo</label>
+        <label htmlFor="videoLink">{t('Adicionar vídeo')}</label>
         <input
           id="videoLink"
           data-autofocus
           autoComplete="off"
-          placeholder="Cole a URL do YouTube ou o ID de 11 caracteres"
+          placeholder={t('Cole a URL do YouTube ou o ID de 11 caracteres')}
           value={link}
           onChange={(e) => setLink(e.target.value)}
         />

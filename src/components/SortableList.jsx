@@ -9,7 +9,8 @@
 import { useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
-export function SortableList({ items, getKey, getLabel, onMove, renderItem, className, listRef: externalRef, dropIndex }) {
+import { t } from '../i18n/index.ts';
+export function SortableList({ items, getKey, getLabel, onMove, renderItem, className, listRef: externalRef, dropIndex, freshKey }) {
   const innerRef = useRef(null);
   const listRef = externalRef || innerRef;
   const drag = useRef(null);
@@ -87,7 +88,7 @@ export function SortableList({ items, getKey, getLabel, onMove, renderItem, clas
       {items.map((item, index) => {
         const key = getKey(item);
         let style;
-        let cls = 'sortable-item' + (dropIndex === index ? ' drop-before' : '');
+        let cls = 'sortable-item' + (dropIndex === index ? ' drop-before' : '') + (freshKey != null && freshKey === key ? ' is-fresh' : '');
         if (view) {
           if (key === view.key) {
             cls += ' is-dragging';
@@ -102,8 +103,8 @@ export function SortableList({ items, getKey, getLabel, onMove, renderItem, clas
           <button
             type="button"
             className="sortable-handle"
-            aria-label={'Mover ' + getLabel(item) + ' (arraste ou use ↑ e ↓)'}
-            title="Arraste para reordenar"
+            aria-label={t('Mover {nome} (arraste ou use ↑ e ↓)', { nome: getLabel(item) })}
+            title={t('Arraste para reordenar')}
             onPointerDown={(e) => start(e, key, index)}
             onPointerMove={move}
             onPointerUp={end}

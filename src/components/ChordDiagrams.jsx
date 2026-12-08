@@ -1,6 +1,7 @@
 /* ChordDiagrams.jsx — Braço do violão e teclado para o dicionário de acordes (SVG). */
 import { TUNING } from '../lib/chords.js';
 
+import { t } from '../i18n/index.ts';
 const STRING_LABEL = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
 
 /** Diagrama de uma posição no violão: 6ª corda à esquerda, como nas revistas de cifra. */
@@ -21,14 +22,22 @@ export function GuitarDiagram({ voicing, rootPc, symbol }) {
   const x = (s) => left + s * gap;
   const y = (f) => top + (f - start + 0.5) * rowH;
   const H = top + rows * rowH + 12;
-  const words = frets.map((f, s) => STRING_LABEL[s] + ' corda ' + (f < 0 ? 'abafada' : f === 0 ? 'solta' : 'casa ' + f)).join(', ');
+  const words = frets
+    .map((f, s) =>
+      f < 0
+        ? t('{corda} corda abafada', { corda: STRING_LABEL[s] })
+        : f === 0
+          ? t('{corda} corda solta', { corda: STRING_LABEL[s] })
+          : t('{corda} corda casa {casa}', { corda: STRING_LABEL[s], casa: f })
+    )
+    .join(', ');
 
   return (
     <svg
       className="gdiagram"
       viewBox={'0 0 ' + W + ' ' + H}
       role="img"
-      aria-label={symbol + ': ' + words + (barre ? ', pestana na casa ' + barre.fret : '')}
+      aria-label={symbol + ': ' + words + (barre ? ', ' + t('pestana na casa {casa}', { casa: barre.fret }) : '')}
     >
       {/* Pestana fixa (traste zero) ou número da casa inicial */}
       {open ? (
@@ -83,7 +92,7 @@ export function PianoDiagram({ midis, rootPc, labels }) {
       className="piano"
       viewBox={'0 0 ' + W + ' ' + (H + 20)}
       role="img"
-      aria-label={'Teclado com as notas ' + midis.map(label).join(', ')}
+      aria-label={t('Teclado com as notas {notas}', { notas: midis.map(label).join(', ') })}
     >
       {whites.map((m, i) => (
         <g key={m}>

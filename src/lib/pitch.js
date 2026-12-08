@@ -7,8 +7,9 @@
  * simples: escolhe o primeiro pico que chega perto do maior, não o maior.
  * ========================================================================= */
 
+import { noteLocal } from './music.js';
+
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-export const NOTE_NAMES_PT = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
 
 const MIN_FREQ = 60; // abaixo do Si0 de um baixo de 5 cordas, folga para vozes graves
 const MAX_FREQ = 1400; // acima do Fá6 de um soprano
@@ -84,7 +85,7 @@ export function noteOf(freq, a4) {
   return {
     midi,
     name: NOTE_NAMES[pc],
-    namePt: NOTE_NAMES_PT[pc],
+    nameLocal: noteLocal(NOTE_NAMES[pc]),
     octave: Math.floor(midi / 12) - 1,
     cents: Math.round((midiFloat - midi) * 100),
     target: ref * Math.pow(2, (midi - 69) / 12)

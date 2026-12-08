@@ -4,6 +4,7 @@ import { plural } from '../../lib/text.js';
 import { getSinger } from '../selectors.js';
 import { mapById } from '../helpers.js';
 
+import { t } from '../../i18n/index.ts';
 /** Ações de cantores. ctx: { ref, commit, withUndo, enrichSong, enrichSinger }. */
 export function singersActions({ ref, commit, withUndo }) {
   return {
@@ -39,10 +40,12 @@ export function singersActions({ ref, commit, withUndo }) {
       if (!singer) return;
       const linked = ref.current.songs.filter((x) => x.singerId === id).length;
       withUndo(
-        'Cantor "' +
-          singer.name +
-          '" excluído' +
-          (linked ? ' (' + plural(linked, 'música ficou', 'músicas ficaram') + ' sem cantor).' : '.'),
+        linked
+          ? t('Cantor "{nome}" excluído ({musicas} sem cantor).', {
+              nome: singer.name,
+              musicas: plural(linked, 'música ficou', 'músicas ficaram')
+            })
+          : t('Cantor "{nome}" excluído.', { nome: singer.name }),
         (s) => ({
           ...s,
           singers: s.singers.filter((x) => x.id !== id),

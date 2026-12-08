@@ -32,13 +32,14 @@ const VideosForm = named(() => import('./forms/VideosForm.jsx'), 'VideosForm');
 
 const ViewLoading = () => (
   <p className="loading muted" data-loading="">
-    Carregando…
+    {t('Carregando…')}
   </p>
 );
 const lazyModal = (el) => <Suspense fallback={null}>{el}</Suspense>;
 import { dueSongs } from './state/selectors.js';
 import { todayLabel } from './lib/format.js';
 
+import { t, getLocale, onLocaleChange } from './i18n/index.ts';
 const INITIAL_UI = {
   repTab: 'songs',
   search: '',
@@ -115,37 +116,43 @@ function Shell() {
   const commands = useMemo(() => {
     const go = (view, param) => () => navigate(view, param);
     const list = [
-      { group: 'Ir para', icon: 'today', label: 'Hoje', hint: 'visão geral', run: go('dashboard') },
-      { group: 'Ir para', icon: 'library', label: 'Repertório', hint: 'músicas e cantores', run: go('songs') },
-      { group: 'Ir para', icon: 'setlists', label: 'Setlists', hint: 'ordem do show', run: go('setlists') },
-      { group: 'Ir para', icon: 'practice', label: 'Ensaios', hint: 'prática espaçada', run: go('practice') },
-      { group: 'Ir para', icon: 'tools', label: 'Afinador', hint: 'utilitários', run: go('tools', 'afinador') },
-      { group: 'Ir para', icon: 'tools', label: 'Dicionário de acordes', hint: 'utilitários', run: go('tools', 'acordes') },
-      { group: 'Ir para', icon: 'settings', label: 'Ajustes', hint: 'backup e dados', run: go('data') },
-      { group: 'Ações', icon: 'plus', label: 'Nova música', hint: 'cadastrar', run: () => openSongForm(null) },
-      { group: 'Ações', icon: 'mic', label: 'Novo cantor', hint: 'cadastrar', run: () => openSingerForm(null) },
-      { group: 'Ações', icon: 'setlists', label: 'Novo setlist', hint: 'cadastrar', run: () => openSetlistForm(null) },
-      { group: 'Ações', icon: theme === 'dark' ? 'sun' : 'moon', label: 'Alternar tema claro/escuro', hint: 'aparência', run: toggleTheme },
+      { group: t('Ir para'), icon: 'today', label: t('Hoje'), hint: t('visão geral'), run: go('dashboard') },
+      { group: t('Ir para'), icon: 'library', label: t('Repertório'), hint: t('músicas e cantores'), run: go('songs') },
+      { group: t('Ir para'), icon: 'setlists', label: t('Setlists'), hint: t('ordem do show'), run: go('setlists') },
+      { group: t('Ir para'), icon: 'practice', label: t('Ensaios'), hint: t('prática espaçada'), run: go('practice') },
+      { group: t('Ir para'), icon: 'tools', label: t('Afinador'), hint: t('utilitários'), run: go('tools', 'afinador') },
+      { group: t('Ir para'), icon: 'tools', label: t('Dicionário de acordes'), hint: t('utilitários'), run: go('tools', 'acordes') },
+      { group: t('Ir para'), icon: 'settings', label: t('Ajustes'), hint: t('backup e dados'), run: go('data') },
+      { group: t('Ações'), icon: 'plus', label: t('Nova música'), hint: t('cadastrar'), run: () => openSongForm(null) },
+      { group: t('Ações'), icon: 'mic', label: t('Novo cantor'), hint: t('cadastrar'), run: () => openSingerForm(null) },
+      { group: t('Ações'), icon: 'setlists', label: t('Novo setlist'), hint: t('cadastrar'), run: () => openSetlistForm(null) },
       {
-        group: 'Ações',
+        group: t('Ações'),
+        icon: theme === 'dark' ? 'sun' : 'moon',
+        label: t('Alternar tema claro/escuro'),
+        hint: t('aparência'),
+        run: toggleTheme
+      },
+      {
+        group: t('Ações'),
         icon: 'download',
-        label: 'Exportar backup JSON',
-        hint: 'dados',
+        label: t('Exportar backup JSON'),
+        hint: t('dados'),
         run: () => {
           exportBackup(state);
-          toast.show('Backup exportado.');
+          toast.show(t('Backup exportado.'));
         }
       }
     ];
     state.songs.forEach((s) =>
-      list.push({ group: 'Músicas', icon: 'music', label: s.title, hint: s.key || 'abrir ficha', run: go('song', s.id) })
+      list.push({ group: t('Músicas'), icon: 'music', label: s.title, hint: s.key || t('abrir ficha'), run: go('song', s.id) })
     );
     state.singers.forEach((sg) =>
       list.push({
-        group: 'Cantores',
+        group: t('Cantores'),
         icon: 'mic',
         label: sg.name,
-        hint: 'ver músicas',
+        hint: t('ver músicas'),
         run: () => {
           setUi((u) => ({
             ...u,
@@ -170,23 +177,23 @@ function Shell() {
     pageActions = (
       <>
         <button type="button" className="btn btn-line" onClick={() => openSingerForm(null)}>
-          <Icon name="mic" /> Cantor
+          <Icon name="mic" /> {t('Cantor')}
         </button>
         <button type="button" className="btn btn-primary" onClick={() => openSongForm(null)}>
-          <Icon name="plus" /> Música
+          <Icon name="plus" /> {t('Música')}
         </button>
       </>
     );
   } else if (view === 'setlists') {
     pageActions = (
       <button type="button" className="btn btn-primary" onClick={() => openSetlistForm(null)}>
-        <Icon name="plus" /> Novo setlist
+        <Icon name="plus" /> {t('Novo setlist')}
       </button>
     );
   } else if (view === 'practice' && !route.param) {
     pageActions = (
       <a className="btn btn-line" href="#/metodo">
-        <Icon name="info" /> Como funciona
+        <Icon name="info" /> {t('Como funciona')}
       </a>
     );
   }
@@ -236,7 +243,7 @@ function Shell() {
           mainRef.current && mainRef.current.focus();
         }}
       >
-        Pular para o conteúdo
+        {t('Pular para o conteúdo')}
       </a>
       <div className="app">
         <Header view={view} dueCount={due} theme={theme} onToggleTheme={toggleTheme} onOpenPalette={() => setPalette(true)} />
@@ -244,8 +251,8 @@ function Shell() {
           <div className={'page-head' + (headHidden ? ' sr-only' : '')}>
             <div>
               {view === 'dashboard' && <p className="eyebrow eyebrow-accent">{todayLabel()}</p>}
-              <h1 tabIndex={-1}>{meta.title}</h1>
-              <p className="page-sub">{meta.sub}</p>
+              <h1 tabIndex={-1}>{t(meta.title)}</h1>
+              <p className="page-sub">{t(meta.sub)}</p>
             </div>
             {pageActions && <div className="page-actions">{pageActions}</div>}
           </div>
@@ -258,11 +265,11 @@ function Shell() {
       {update.available && (
         <div className="update-banner" role="status">
           <Icon name="spark" />
-          <span>Nova versão do Tocadô disponível.</span>
+          <span>{t('Nova versão do Tocadô disponível.')}</span>
           <button type="button" className="btn btn-primary btn-sm" onClick={update.apply}>
-            Atualizar
+            {t('Atualizar')}
           </button>
-          <button type="button" className="icon-btn" aria-label="Agora não" onClick={update.dismiss}>
+          <button type="button" className="icon-btn" aria-label={t('Agora não')} onClick={update.dismiss}>
             <Icon name="close" />
           </button>
         </div>
@@ -275,14 +282,18 @@ function Loading() {
   return (
     <div className="boot" role="status" aria-live="polite">
       <span className="boot-mark" aria-hidden="true" />
-      Abrindo o repertório…
+      {t('Abrindo o repertório…')}
     </div>
   );
 }
 
 function Gate() {
   const { state } = useStore();
-  return state ? <Shell /> : <Loading />;
+  // Trocar o idioma remonta a casca: todos os textos são refeitos no idioma
+  // novo, sem recarregar a página nem os dados.
+  const [lang, setLang] = useState(getLocale);
+  useEffect(() => onLocaleChange(setLang), []);
+  return state ? <Shell key={lang} /> : <Loading />;
 }
 
 export default function App({ initialState }) {

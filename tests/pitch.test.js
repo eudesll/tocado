@@ -49,16 +49,16 @@ test('silêncio não vira nota', () => {
 });
 
 test('noteOf dá nome, oitava e desvio em cents', () => {
-  assert.deepEqual((({ name, namePt, octave, cents: c }) => ({ name, namePt, octave, c }))(noteOf(440)), {
+  assert.deepEqual((({ name, nameLocal, octave, cents: c }) => ({ name, nameLocal, octave, c }))(noteOf(440)), {
     name: 'A',
-    namePt: 'Lá',
+    nameLocal: 'Lá',
     octave: 4,
     c: 0
   });
   const flat = noteOf(440 * Math.pow(2, -10 / 1200));
   assert.equal(flat.name, 'A');
   assert.equal(flat.cents, -10);
-  assert.equal(noteOf(261.63).namePt, 'Dó');
+  assert.equal(noteOf(261.63).nameLocal, 'Dó');
   assert.equal(noteOf(261.63).octave, 4);
   // Com Lá = 442, um 440 soa 8 cents baixo.
   assert.equal(noteOf(440, 442).cents, -8);

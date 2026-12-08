@@ -17,6 +17,10 @@
  * ========================================================================= */
 import type { Card, DayIndex, Grade } from './types.ts';
 
+import { t, localeTag } from '../i18n/index.ts';
+
+/** Plural com número no formato do idioma: plural(3, 'dia', 'dias'). */
+const plural = (n: number, one: string, many: string): string => n.toLocaleString(localeTag()) + ' ' + t(n === 1 ? one : many);
 export const MS_PER_DAY = 86400000;
 
 /** Parâmetros padrão do FSRS-6 (w0…w20). */
@@ -34,7 +38,7 @@ export const GRADES = [
   { value: 3, label: 'Saiu bem', hint: 'Tocou e cantou com segurança, pequenos deslizes.' },
   { value: 4, label: 'Fluente', hint: 'Saiu solto, com espaço para interpretar.' }
 ];
-export const gradeLabel = (g: number): string => (GRADES[clampGrade(g) - 1] || GRADES[2]).label;
+export const gradeLabel = (g: number): string => t((GRADES[clampGrade(g) - 1] || GRADES[2]).label);
 
 const W = DEFAULT_W;
 const DECAY = -W[20];
@@ -216,15 +220,14 @@ export function isDue(card: Pick<Card, 'due'> | null | undefined, day?: DayIndex
 
 /** Rótulo legível para o intervalo (ex.: "3 dias", "1 mês"). */
 export function formatInterval(days: number): string {
-  if (days <= 0) return 'hoje';
-  if (days === 1) return '1 dia';
-  if (days < 30) return days + ' dias';
+  if (days <= 0) return t('hoje');
+  if (days < 30) return plural(days, 'dia', 'dias');
   if (days < 365) {
-    var meses = Math.round(days / 30);
-    return meses + (meses === 1 ? ' mês' : ' meses');
+    const meses = Math.round(days / 30);
+    return plural(meses, 'mês', 'meses');
   }
-  var anos = Math.round((days / 365) * 10) / 10;
-  return anos + (anos === 1 ? ' ano' : ' anos');
+  const anos = Math.round((days / 365) * 10) / 10;
+  return plural(anos, 'ano', 'anos');
 }
 
 /** Chance (0–1) de a música sair bem hoje. */
@@ -249,10 +252,10 @@ export function mastery(card: Card | null | undefined, day?: DayIndex): number {
 
 /** Sugestão de próxima ação (usada na interface). */
 export function recommendation(card: Card | null | undefined): string {
-  if (!card || !card.reps) return 'Começar a praticar';
+  if (!card || !card.reps) return t('Começar a praticar');
   const m = mastery(card);
-  if (m < 40) return 'Reforçar os trechos difíceis';
-  if (m < 70) return 'Praticar com atenção';
-  if (isDue(card)) return 'Ensaio de manutenção';
-  return 'Manter (ensaio agendado)';
+  if (m < 40) return t('Reforçar os trechos difíceis');
+  if (m < 70) return t('Praticar com atenção');
+  if (isDue(card)) return t('Ensaio de manutenção');
+  return t('Manter (ensaio agendado)');
 }

@@ -71,6 +71,15 @@
   animation: drawer-in 360ms var(--ease-drawer) both;
 }
 @keyframes drawer-in { from { transform: translateX(40px); opacity: 0; } }
+/* Saída: o mesmo caminho da entrada, mais curto. O fundo esmaece junto. */
+.modal-layer { display: contents; }
+.modal-layer[data-closing] { pointer-events: none; }
+.modal-layer[data-closing] .modal-overlay { animation: overlay-out 180ms var(--ease-out) both; }
+.modal-layer[data-closing] .modal { animation: drawer-out 180ms var(--ease-out) both; }
+.modal-layer[data-closing] .is-spot .modal { animation-name: spot-out; }
+@keyframes overlay-out { to { opacity: 0; } }
+@keyframes drawer-out { to { transform: translateX(40px); opacity: 0; } }
+@keyframes spot-out { to { transform: scale(.985); opacity: 0; } }
 .modal-header { position: relative; display: flex; align-items: center; gap: 10px; padding: 18px 22px; border-bottom: 1px solid var(--border); }
 .modal-header h2 { flex: 1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; }
 .modal-hint { display: none; }
@@ -120,6 +129,8 @@
   .modal-overlay:not(.is-spot) { align-items: end; justify-items: stretch; }
   .modal-overlay:not(.is-spot) .modal { width: 100%; height: auto; max-height: 92vh; border-radius: 22px 22px 0 0; animation-name: sheet-in; }
   @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
+  .modal-layer[data-closing] .modal-overlay:not(.is-spot) .modal { animation-name: sheet-out; }
+  @keyframes sheet-out { to { transform: translateY(40px); opacity: 0; } }
   .is-spot .modal-header { padding-left: 20px; padding-right: 64px; text-align: left; }
   .is-spot .modal-hint { display: block; margin-top: 4px; }
   .is-spot .modal-hint::before { content: ""; }

@@ -4,30 +4,32 @@ import { useStore } from '../state/store.jsx';
 import { navigate } from '../state/router.js';
 import { Icon } from '../components/Icon.jsx';
 import { DiscTile, IconButton, EmptyState, Avatar } from '../components/ui.jsx';
+import { useVirtualGrid } from '../components/useVirtualGrid.js';
 import { isDueSong, singerPhoto, singerName, songSortValue } from '../state/selectors.js';
 import { fold, plural, hueOf } from '../lib/text.js';
 import { safeUrl } from '../lib/sanitize.ts';
 
+import { t } from '../i18n/index.ts';
 const SORTS = [
-  ['title', 'asc', 'Título (A–Z)'],
-  ['title', 'desc', 'Título (Z–A)'],
-  ['singer', 'asc', 'Cantor (A–Z)'],
-  ['genre', 'asc', 'Gênero (A–Z)'],
-  ['key', 'asc', 'Tom (A–Z)'],
-  ['duration', 'asc', 'Duração (menor)'],
-  ['review', 'asc', 'Ensaio mais próximo'],
-  ['created', 'desc', 'Adicionadas recentemente']
+  ['title', 'asc', t('Título (A–Z)')],
+  ['title', 'desc', t('Título (Z–A)')],
+  ['singer', 'asc', t('Cantor (A–Z)')],
+  ['genre', 'asc', t('Gênero (A–Z)')],
+  ['key', 'asc', t('Tom (A–Z)')],
+  ['duration', 'asc', t('Duração (menor)')],
+  ['review', 'asc', t('Ensaio mais próximo')],
+  ['created', 'desc', t('Adicionadas recentemente')]
 ];
 
 function Tabs({ tab, onTab, songs, singers }) {
   return (
     <div className="rep-tabs">
-      <div className="pill-tabs" role="tablist" aria-label="Repertório">
+      <div className="pill-tabs" role="tablist" aria-label={t('Repertório')}>
         <button type="button" role="tab" aria-selected={tab === 'songs'} onClick={() => onTab('songs')}>
-          <Icon name="library" /> Músicas
+          <Icon name="library" /> {t('Músicas')}
         </button>
         <button type="button" role="tab" aria-selected={tab === 'singers'} onClick={() => onTab('singers')}>
-          <Icon name="mic" /> Cantores
+          <Icon name="mic" /> {t('Cantores')}
         </button>
       </div>
       <span className="muted small">
@@ -48,12 +50,12 @@ function ArtistRail({ active, onPick }) {
     .sort((a, b) => counts[b.id] - counts[a.id] || a.name.localeCompare(b.name, 'pt-BR'));
   if (!singers.length) return null;
   return (
-    <div className="artist-rail" role="group" aria-label="Filtrar por cantor">
+    <div className="artist-rail" role="group" aria-label={t('Filtrar por cantor')}>
       <button type="button" className="artist" aria-pressed={!active} onClick={() => onPick('')}>
         <span className="artist-face artist-all" aria-hidden="true">
           <Icon name="library" />
         </span>
-        Todos
+        {t('Todos')}
       </button>
       {singers.map((sg) => {
         const photo = safeUrl(singerPhoto(sg), true);
@@ -82,9 +84,9 @@ function Singers({ onEdit, onAdd }) {
   if (!state.singers.length) {
     return (
       <EmptyState icon="mic">
-        Nenhum cantor ainda.{' '}
+        {t('Nenhum cantor ainda.')}{' '}
         <button type="button" className="link" onClick={onAdd}>
-          Cadastrar o primeiro
+          {t('Cadastrar o primeiro')}
         </button>
         .
       </EmptyState>
@@ -97,28 +99,33 @@ function Singers({ onEdit, onAdd }) {
         const hasPhoto = !!singerPhoto(sg);
         return (
           <article className="singer-card" key={sg.id}>
-            <button type="button" className="singer-open" onClick={() => onEdit(sg, 'filter')} title={'Ver músicas de ' + sg.name}>
+            <button
+              type="button"
+              className="singer-open"
+              onClick={() => onEdit(sg, 'filter')}
+              title={t('Ver músicas de {nome}', { nome: sg.name })}
+            >
               <Avatar singer={sg} size={112} />
               <strong>{sg.name}</strong>
               <span className="muted small">
                 {plural(count, 'música', 'músicas')}
                 {sg.genre ? ' · ' + sg.genre : ''}
               </span>
-              {sg.photoPending && <span className="tag">Buscando foto…</span>}
+              {sg.photoPending && <span className="tag">{t('Buscando foto…')}</span>}
               {!sg.photoPending && !hasPhoto && (
                 <span className="tag tag-warn">
-                  <Icon name="alert" /> {sg.photoMissing ? 'Foto não encontrada' : 'Sem foto'}
+                  <Icon name="alert" /> {sg.photoMissing ? t('Foto não encontrada') : t('Sem foto')}
                 </span>
               )}
             </button>
             <div className="singer-actions">
               {!hasPhoto && !sg.photoPending && (
                 <button type="button" className="btn btn-sm btn-line" onClick={() => actions.enrichSinger(sg.id)}>
-                  Buscar foto
+                  {t('Buscar foto')}
                 </button>
               )}
-              <IconButton icon="edit" label={'Editar ' + sg.name} onClick={() => onEdit(sg)} />
-              <IconButton icon="trash" label={'Excluir ' + sg.name} danger onClick={() => actions.deleteSinger(sg.id)} />
+              <IconButton icon="edit" label={t('Editar {nome}', { nome: sg.name })} onClick={() => onEdit(sg)} />
+              <IconButton icon="trash" label={t('Excluir {nome}', { nome: sg.name })} danger onClick={() => actions.deleteSinger(sg.id)} />
             </div>
           </article>
         );
@@ -158,6 +165,8 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
       return cmp * dir || a.title.localeCompare(b.title, 'pt-BR');
     });
   }, [state, f, ui.search]);
+  // Acima de 200 músicas, desenha só as capas visíveis.
+  const grid = useVirtualGrid(list.length);
 
   const tabs = (
     <Tabs tab={ui.repTab} onTab={(t) => setUi((u) => ({ ...u, repTab: t }))} songs={state.songs.length} singers={state.singers.length} />
@@ -193,8 +202,8 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
         <input
           type="search"
           enterKeyHint="search"
-          aria-label="Buscar música"
-          placeholder="Buscar por música, cantor, tom ou trecho da letra"
+          aria-label={t('Buscar música')}
+          placeholder={t('Buscar por música, cantor, tom ou trecho da letra')}
           autoComplete="off"
           value={ui.search}
           onChange={(e) => setUi((u) => ({ ...u, search: e.target.value }))}
@@ -208,11 +217,11 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
           aria-pressed={!f.dueOnly && !f.genre}
           onClick={() => setF({ dueOnly: false, genre: '' })}
         >
-          Todas <span className="n">{state.songs.length}</span>
+          {t('Todas')} <span className="n">{state.songs.length}</span>
         </button>
         <button type="button" className="filter-chip" aria-pressed={!!f.dueOnly} onClick={() => setF({ dueOnly: !f.dueOnly })}>
           <i className="dot" aria-hidden="true" />
-          Para ensaiar <span className="n">{dueCount}</span>
+          {t('Para ensaiar')} <span className="n">{dueCount}</span>
         </button>
         {genres.map((g) => (
           <button
@@ -226,7 +235,7 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
           </button>
         ))}
         <label className="sort-select">
-          <span className="sr-only">Ordenar músicas</span>
+          <span className="sr-only">{t('Ordenar músicas')}</span>
           <select
             value={f.sort + ':' + f.dir}
             onChange={(e) => {
@@ -236,7 +245,7 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
           >
             {SORTS.map(([k, d, label]) => (
               <option key={k + d} value={k + ':' + d}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
@@ -244,26 +253,25 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
       </div>
       {hasFilters && (
         <p className="filter-count">
-          Exibindo <strong>{list.length}</strong> de <strong>{state.songs.length}</strong> {state.songs.length === 1 ? 'música' : 'músicas'}{' '}
-          ·{' '}
+          {t('Exibindo {n} de {total}', { n: list.length, total: plural(state.songs.length, 'música', 'músicas') })} ·{' '}
           <button
             type="button"
             className="link"
             onClick={() => setUi((u) => ({ ...u, search: '', songFilters: { ...u.songFilters, singer: '', genre: '', dueOnly: false } }))}
           >
-            limpar filtros
+            {t('limpar filtros')}
           </button>
         </p>
       )}
       {!list.length ? (
         <EmptyState>
           {state.songs.length ? (
-            'Nenhuma música corresponde aos filtros.'
+            t('Nenhuma música corresponde aos filtros.')
           ) : (
             <>
               Seu repertório está vazio.{' '}
               <button type="button" className="link" onClick={() => openSongForm(null)}>
-                Adicionar a primeira música
+                {t('Adicionar a primeira música')}
               </button>
               .
             </>
@@ -271,19 +279,30 @@ export function Repertoire({ ui, setUi, openSongForm, openSingerForm, openVideos
         </EmptyState>
       ) : (
         <>
-          <h2 className="sr-only">Músicas</h2>
-          <div className="disc-grid">
-            {list.map((s) => (
+          <h2 className="sr-only">{t('Músicas')}</h2>
+          <div className="disc-grid" ref={grid.ref} style={grid.style} data-virtual={grid.enabled ? '' : undefined}>
+            {list.slice(grid.start, grid.end).map((s) => (
               <DiscTile
                 key={s.id}
                 song={s}
                 onOpen={() => navigate('song', s.id)}
                 actions={
                   <>
-                    {isDueSong(s) && <IconButton icon="practice" label={'Ensaiar ' + s.title} onClick={() => navigate('practice', s.id)} />}
-                    <IconButton icon="video" label={'Vídeos de ' + s.title} onClick={() => openVideos(s.id)} />
-                    <IconButton icon="edit" label={'Editar ' + s.title} onClick={() => openSongForm(s)} />
-                    <IconButton icon="trash" label={'Excluir ' + s.title} danger onClick={() => actions.deleteSong(s.id)} />
+                    {isDueSong(s) && (
+                      <IconButton
+                        icon="practice"
+                        label={t('Ensaiar {nome}', { nome: s.title })}
+                        onClick={() => navigate('practice', s.id)}
+                      />
+                    )}
+                    <IconButton icon="video" label={t('Vídeos de {nome}', { nome: s.title })} onClick={() => openVideos(s.id)} />
+                    <IconButton icon="edit" label={t('Editar {nome}', { nome: s.title })} onClick={() => openSongForm(s)} />
+                    <IconButton
+                      icon="trash"
+                      label={t('Excluir {nome}', { nome: s.title })}
+                      danger
+                      onClick={() => actions.deleteSong(s.id)}
+                    />
                   </>
                 }
               />

@@ -5,6 +5,7 @@ import { generateId } from '../../lib/sanitize.ts';
 import { getSong, singerName } from '../selectors.js';
 import { mapById } from '../helpers.js';
 
+import { t } from '../../i18n/index.ts';
 /** Ações de músicas e vídeos. ctx: { ref, commit, withUndo, enrichSong, enrichSinger }. */
 export function songsActions({ ref, commit, withUndo }) {
   return {
@@ -37,7 +38,7 @@ export function songsActions({ ref, commit, withUndo }) {
     deleteSong(id) {
       const song = getSong(ref.current, id);
       if (!song) return;
-      withUndo('Música "' + song.title + '" excluída.', (s) => ({
+      withUndo(t('Música "{nome}" excluída.', { nome: song.title }), (s) => ({
         ...s,
         songs: s.songs.filter((x) => x.id !== id),
         sessions: s.sessions.filter((x) => x.songId !== id),
@@ -55,7 +56,7 @@ export function songsActions({ ref, commit, withUndo }) {
     },
 
     removeVideo(songId, videoId) {
-      withUndo('Vídeo removido.', (s) => ({
+      withUndo(t('Vídeo removido.'), (s) => ({
         ...s,
         songs: mapById(s.songs, songId, (cur) => ({ ...cur, youtubeVideos: cur.youtubeVideos.filter((v) => v.id !== videoId) }))
       }));

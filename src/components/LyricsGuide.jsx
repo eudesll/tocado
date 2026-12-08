@@ -8,6 +8,7 @@
  * ========================================================================= */
 import { useMemo, useState } from 'react';
 
+import { t } from '../i18n/index.ts';
 /** Quebra a letra em versos, guardando em que estrofe cada um está. */
 export function splitVerses(lyrics) {
   const verses = [];
@@ -56,12 +57,12 @@ export function LyricsGuide({ lyrics }) {
 
   return (
     <div className="lyrics-guide">
-      <div className="lyrics-guide-modes" role="group" aria-label="Modo da letra">
+      <div className="lyrics-guide-modes" role="group" aria-label={t('Modo da letra')}>
         <button type="button" className="filter-chip" aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>
-          Verso a verso
+          {t('Verso a verso')}
         </button>
         <button type="button" className="filter-chip" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>
-          Inteira
+          {t('Inteira')}
         </button>
       </div>
       {mode === 'all' ? (
@@ -91,14 +92,20 @@ export function LyricsGuide({ lyrics }) {
               {cur.text}
             </button>
             <p className="verse verse-next" aria-hidden="true">
-              {next ? (next.stanza !== cur.stanza ? '· ' + next.text : next.text) : 'fim da letra'}
+              {next ? (next.stanza !== cur.stanza ? '· ' + next.text : next.text) : t('fim da letra')}
             </p>
           </div>
           <p className="sr-only" aria-live="polite">
             {cur.text}
           </p>
           <div className="verse-nav">
-            <button type="button" className="btn btn-line btn-sm" disabled={i === 0} onClick={() => go(i - 1)} aria-label="Verso anterior">
+            <button
+              type="button"
+              className="btn btn-line btn-sm"
+              disabled={i === 0}
+              onClick={() => go(i - 1)}
+              aria-label={t('Verso anterior')}
+            >
               ←
             </button>
             <span className="verse-count">
@@ -110,13 +117,13 @@ export function LyricsGuide({ lyrics }) {
               className="btn btn-line btn-sm"
               disabled={i >= verses.length - 1}
               onClick={() => go(i + 1)}
-              aria-label="Próximo verso"
+              aria-label={t('Próximo verso')}
             >
               →
             </button>
             {i > 0 && (
               <button type="button" className="link small" onClick={() => go(0)}>
-                Do início
+                {t('Do início')}
               </button>
             )}
           </div>

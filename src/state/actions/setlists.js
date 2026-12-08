@@ -3,6 +3,7 @@ import { generateId } from '../../lib/sanitize.ts';
 import { getSong } from '../selectors.js';
 import { mapById } from '../helpers.js';
 
+import { t } from '../../i18n/index.ts';
 /** Ações de setlists e a ordem do show. ctx: { ref, commit, withUndo, enrichSong, enrichSinger }. */
 export function setlistsActions({ ref, commit, withUndo }) {
   return {
@@ -19,7 +20,7 @@ export function setlistsActions({ ref, commit, withUndo }) {
     deleteSetlist(id) {
       const list = ref.current.setlists.find((l) => l.id === id);
       if (!list) return;
-      withUndo('Setlist "' + list.name + '" excluído.', (s) => ({ ...s, setlists: s.setlists.filter((l) => l.id !== id) }));
+      withUndo(t('Setlist "{nome}" excluído.', { nome: list.name }), (s) => ({ ...s, setlists: s.setlists.filter((l) => l.id !== id) }));
     },
 
     setlistAdd(id, songId) {
@@ -31,7 +32,7 @@ export function setlistsActions({ ref, commit, withUndo }) {
 
     setlistRemove(id, songId) {
       const song = getSong(ref.current, songId);
-      withUndo('"' + (song ? song.title : 'Música') + '" saiu do show.', (s) => ({
+      withUndo(t('"{nome}" saiu do show.', { nome: song ? song.title : t('Música') }), (s) => ({
         ...s,
         setlists: mapById(s.setlists, id, (l) => ({ ...l, songIds: l.songIds.filter((x) => x !== songId) }))
       }));

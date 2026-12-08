@@ -12,6 +12,7 @@ import * as YouTube from '../lib/youtube.js';
 import { safeUrl } from '../lib/sanitize.ts';
 import { navigate, hrefFor } from '../state/router.js';
 
+import { t, tx, localeTag } from '../i18n/index.ts';
 // O YouTube rejeita embeds sem Referer (erro 153); páginas file:// não enviam origem.
 const canEmbed = () => location.protocol === 'http:' || location.protocol === 'https:';
 
@@ -45,11 +46,11 @@ function Player({ video, title }) {
           href={safeUrl(video.url) || YouTube.watchUrl(video.id)}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Assistir no YouTube"
+          aria-label={t('Assistir no YouTube')}
         >
           <Icon name="play" />
         </a>
-        <span className="poster-note">Abra o vídeo em uma nova aba para assistir</span>
+        <span className="poster-note">{t('Abra o vídeo em uma nova aba para assistir')}</span>
       </div>
     );
   }
@@ -57,7 +58,7 @@ function Player({ video, title }) {
     <iframe
       src={'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(video.id) + '?rel=0&enablejsapi=1'}
       referrerPolicy="strict-origin-when-cross-origin"
-      title={'Vídeo de ' + title}
+      title={t('Vídeo de {nome}', { nome: title })}
       allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
       allowFullScreen
     />
@@ -77,7 +78,7 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
       <EmptyState>
         Essa música não existe mais.{' '}
         <a className="link" href="#/repertorio">
-          Voltar ao repertório
+          {t('Voltar ao repertório')}
         </a>
       </EmptyState>
     );
@@ -102,7 +103,7 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
         headingLevel={1}
         eyebrow={
           <>
-            Ficha da música
+            {t('Ficha da música')}
             {song.genre ? (
               <>
                 {' '}
@@ -122,17 +123,17 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
         actions={
           <>
             <a className="btn btn-primary btn-go" href={'#/ensaios/' + encodeURIComponent(song.id)}>
-              <Icon name="play" /> {due ? 'Ensaiar agora' : 'Ensaiar'}
+              <Icon name="play" /> {due ? t('Ensaiar agora') : 'Ensaiar'}
             </a>
             <button type="button" className="btn btn-line btn-lg" onClick={() => openSongForm(song)}>
               <Icon name="edit" /> Editar
             </button>
             <button type="button" className="btn btn-line btn-lg" onClick={() => openVideos(song.id)}>
-              <Icon name="video" /> Vídeos
+              <Icon name="video" /> {t('Vídeos')}
             </button>
             {needsData && (
               <button type="button" className="btn btn-ghost btn-lg" onClick={() => actions.enrichSong(song.id)}>
-                <Icon name="spark" /> Buscar tom/letra
+                <Icon name="spark" /> {t('Buscar tom/letra')}
               </button>
             )}
           </>
@@ -144,13 +145,21 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
           <Icon name="alert" />
           {song.keyAlt ? (
             <p>
-              O tom estimado foi <b>{song.key}</b>, mas <b>{song.keyAlt}</b> (a relativa, com as mesmas notas) ficou praticamente empatado
-              {song.keyMatch ? <> na faixa “{song.keyMatch}”</> : null}. Toque junto para conferir.
+              {tx(
+                song.keyMatch
+                  ? 'O tom estimado foi {tom}, mas {alt} (a relativa, com as mesmas notas) ficou praticamente empatado na faixa “{faixa}”. Toque junto para conferir.'
+                  : 'O tom estimado foi {tom}, mas {alt} (a relativa, com as mesmas notas) ficou praticamente empatado. Toque junto para conferir.',
+                { tom: <b key="t">{song.key}</b>, alt: <b key="a">{song.keyAlt}</b>, faixa: song.keyMatch }
+              )}
             </p>
           ) : (
             <p>
-              O tom <b>{song.key}</b> foi estimado com <b>confiança baixa</b>
-              {song.keyMatch ? <> a partir da faixa “{song.keyMatch}”</> : null}. Confira tocando junto e corrija se precisar.
+              {tx(
+                song.keyMatch
+                  ? 'O tom {tom} foi estimado com {baixa} a partir da faixa “{faixa}”. Confira tocando junto e corrija se precisar.'
+                  : 'O tom {tom} foi estimado com {baixa}. Confira tocando junto e corrija se precisar.',
+                { tom: <b key="t">{song.key}</b>, baixa: <b key="b">{t('confiança baixa')}</b>, faixa: song.keyMatch }
+              )}
             </p>
           )}
           {song.keyAlt && (
@@ -162,12 +171,12 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
                   key: song.keyAlt,
                   keyName: '',
                   keyAlt: '',
-                  keySource: 'Escolhido por você entre as duas leituras',
+                  keySource: t('Escolhido por você entre as duas leituras'),
                   keyConfidence: null
                 })
               }
             >
-              Usar {song.keyAlt}
+              {t('Usar {tom}', { tom: song.keyAlt })}
             </button>
           )}
           <button type="button" className="btn btn-line btn-sm" onClick={() => openSongForm(song)}>
@@ -178,14 +187,16 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
 
       <div className="with-aside detail">
         <div>
-          <SectionTitle tip="As marcações A, B, C acompanham a sugestão de ensaio e a tela de avaliação. Toque num trecho para ensaiar só ele.">
-            Trechos
+          <SectionTitle
+            tip={t('As marcações A, B, C acompanham a sugestão de ensaio e a tela de avaliação. Toque num trecho para ensaiar só ele.')}
+          >
+            {t('Trechos')}
           </SectionTitle>
           {!sections.length ? (
             <p className="muted">
               Nenhum trecho cadastrado — o ensaio avalia a música inteira.{' '}
               <button type="button" className="link" onClick={() => openSongForm(song)}>
-                Marcar trechos
+                {t('Marcar trechos')}
               </button>
             </p>
           ) : (
@@ -195,15 +206,15 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
                 const conf = st.confidence;
                 return (
                   <a key={u.id} className={'part part-go' + (conf <= 2 || st.due ? ' weak' : '')} href={hrefFor('practice', song.id, u.id)}>
-                    <span className="sr-only">Ensaiar só o trecho</span> <span className="unit-mark">{markLetter(i)}</span>{' '}
+                    <span className="sr-only">{t('Ensaiar só o trecho')}</span> <span className="unit-mark">{markLetter(i)}</span>{' '}
                     <span className="part-body">
                       <span className="part-name">{u.name}</span>{' '}
                       <span className="part-meta">
                         {st.card
                           ? st.due
-                            ? 'ensaiar o trecho hoje'
-                            : 'próximo do trecho: ' + dueLabel(st.card).toLowerCase()
-                          : CONF_WORD[conf]}
+                            ? t('ensaiar o trecho hoje')
+                            : t('próximo do trecho: {data}', { data: dueLabel(st.card).toLowerCase() })
+                          : t(CONF_WORD[conf])}
                       </span>
                     </span>
                     <span className="part-conf" aria-hidden="true">
@@ -217,26 +228,26 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
             </div>
           )}
 
-          <SectionTitle tip="A letra fica à mão para estudar divisão, respiração e interpretação.">Letra</SectionTitle>
+          <SectionTitle tip={t('A letra fica à mão para estudar divisão, respiração e interpretação.')}>{t('Letra')}</SectionTitle>
           {song.lyrics ? (
             <>
               <pre className="lyrics lyrics-reading">{song.lyrics}</pre>
               {(song.lyricsSource || song.lyricsMatch) && (
                 <p className="muted small">
-                  Fonte: {song.lyricsSource}
-                  {song.lyricsMatch ? ' · faixa “' + song.lyricsMatch + '”' : ''}
+                  {t('Fonte: {fonte}', { fonte: t(song.lyricsSource) })}
+                  {song.lyricsMatch ? ' · ' + t('faixa “{faixa}”', { faixa: song.lyricsMatch }) : ''}
                 </p>
               )}
             </>
           ) : (
             <p className="muted">
               {song.lyricsPending
-                ? 'Buscando a letra na internet…'
-                : 'Letra não disponível. Use Editar para colar a letra ou buscar novamente.'}
+                ? t('Buscando a letra na internet…')
+                : t('Letra não disponível. Use Editar para colar a letra ou buscar novamente.')}
             </p>
           )}
 
-          <SectionTitle tip="Vídeos de referência ficam anexados à música e tocam aqui.">Vídeos</SectionTitle>
+          <SectionTitle tip={t('Vídeos de referência ficam anexados à música e tocam aqui.')}>{t('Vídeos')}</SectionTitle>
           {current ? (
             <div className="videos">
               <div className="mini-player">
@@ -271,10 +282,10 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
                 rel="noopener noreferrer"
                 href={safeUrl(song.youtubeSearchUrl) || YouTube.songSearchUrl(song.title, '')}
               >
-                <Icon name="search" /> Buscar no YouTube
+                <Icon name="search" /> {t('Buscar no YouTube')}
               </a>
               <button type="button" className="btn btn-line" onClick={() => openVideos(song.id)}>
-                <Icon name="plus" /> Adicionar vídeo
+                <Icon name="plus" /> {t('Adicionar vídeo')}
               </button>
             </div>
           )}
@@ -283,8 +294,8 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
         </div>
         <aside className="aside-stack">
           <div className="panel center">
-            <SectionTitle as="h3" tip="O tom da música e sua relativa ficam destacados no mesmo círculo usado no ensaio.">
-              Círculo das quintas
+            <SectionTitle as="h3" tip={t('O tom da música e sua relativa ficam destacados no mesmo círculo usado no ensaio.')}>
+              {t('Círculo das quintas')}
             </SectionTitle>
             <CircleOfFifths songKey={song.key} />
             <p className="muted small">{keyCaption(song.key)}</p>
@@ -296,20 +307,27 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
             )}
           </div>
           <div className="panel">
-            <h3>Agendamento</h3>
+            <h3>{t('Agendamento')}</h3>
+            <p className="small">{tx('Próximo ensaio: {data}', { data: <strong key="d">{dueLabel(card)}</strong> })}</p>
             <p className="small">
-              Próximo ensaio: <strong>{dueLabel(card)}</strong>
-            </p>
-            <p className="small">
-              Intervalo atual: <strong>{formatInterval(card.interval)}</strong> · ensaios: <strong>{card.reps || 0}</strong>
+              {tx('Intervalo atual: {intervalo} · ensaios: {n}', {
+                intervalo: <strong key="i">{formatInterval(card.interval)}</strong>,
+                n: <strong key="n">{card.reps || 0}</strong>
+              })}
             </p>
             {card.reps > 0 && (
               <p className="small">
-                Chance de sair bem hoje: <strong>{Math.round(currentRetrievability(card) * 100)}%</strong> · dificuldade{' '}
-                <strong>{card.difficulty.toFixed(1).replace('.', ',')}</strong>/10
+                {tx('Chance de sair bem hoje: {pct} · dificuldade {dif}/10', {
+                  pct: <strong key="p">{Math.round(currentRetrievability(card) * 100)}%</strong>,
+                  dif: (
+                    <strong key="d">
+                      {card.difficulty.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                    </strong>
+                  )
+                })}
               </p>
             )}
-            <p className="small muted">Adicionada em {formatDateTime(song.createdAt)}</p>
+            <p className="small muted">{t('Adicionada em {data}', { data: formatDateTime(song.createdAt) })}</p>
           </div>
           <button
             type="button"
@@ -319,7 +337,7 @@ export function SongDetail({ songId, openSongForm, openVideos }) {
               navigate('songs');
             }}
           >
-            <Icon name="trash" /> Excluir música
+            <Icon name="trash" /> {t('Excluir música')}
           </button>
         </aside>
       </div>

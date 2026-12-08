@@ -2,6 +2,7 @@
 import * as SRS from '../lib/srs.ts';
 import { markLetter } from '../lib/music.js';
 
+import { t } from '../i18n/index.ts';
 export const getSong = (state, id) => state.songs.find((s) => s.id === id) || null;
 export const getSinger = (state, id) => state.singers.find((s) => s.id === id) || null;
 export const getSetlist = (state, id) => state.setlists.find((s) => s.id === id) || null;
@@ -133,12 +134,12 @@ export function activityEvents(state, songId) {
   const events = [];
   state.sessions.forEach((s) => {
     if (s.day == null || (songId && s.songId !== songId)) return;
-    events.push({ day: s.day, label: 'Ensaio: ' + (s.songTitle || 'música') });
+    events.push({ day: s.day, label: t('Ensaio: {nome}', { nome: s.songTitle || t('música') }) });
   });
   state.songs.forEach((s) => {
     if (!s.createdAt || (songId && s.id !== songId)) return;
     const d = new Date(s.createdAt);
-    if (!Number.isNaN(d.getTime())) events.push({ day: SRS.dayIndex(d), label: 'Adicionada: ' + s.title });
+    if (!Number.isNaN(d.getTime())) events.push({ day: SRS.dayIndex(d), label: t('Adicionada: {nome}', { nome: s.title }) });
   });
   return events;
 }

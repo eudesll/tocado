@@ -53,6 +53,13 @@ npm run test:e2e    # Playwright no Chromium, desktop e celular, contra o build 
 - **Ensaios** — agendamento com FSRS-6, nota de 1 a 4 por trecho (não saiu, com tropeços,
   saiu bem, fluente; também pelo teclado), círculo das quintas com o tom e a relativa, letra verso a verso para acompanhar e
   resultado com os trechos que precisam de atenção.
+- **Idiomas** — português, inglês e espanhol (Ajustes → Idioma; padrão: o do navegador). O texto
+  em português é a própria chave (`t('Nova música')`), os outros idiomas ficam em
+  `src/i18n/en.ts` e `es.ts` e só são baixados quando escolhidos; um teste garante que toda
+  chave usada no código tem tradução. Nomes de notas seguem o idioma (Dó/Do/C).
+- **Primeiros passos** — em Hoje, três etapas (música, trechos, primeiro ensaio) que se marcam
+  sozinhas; "Já sei usar" esconde.
+- **Repertórios grandes** — acima de 200 músicas, a grade desenha só as capas visíveis.
 - **Utilitários** — afinador pelo microfone com Lá de referência (440/220 Hz, ajustável) e
   dicionário de acordes: tônica e tipo ou cifra digitada (F#m7, Bb7M, Am7(b5)…), notas e
   intervalos, posições no violão geradas pelo app (formas abertas e com pestana), teclado e

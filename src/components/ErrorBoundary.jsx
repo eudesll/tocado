@@ -3,6 +3,7 @@
 import { Component } from 'react';
 import { logError } from '../lib/errorLog.js';
 
+import { t } from '../i18n/index.ts';
 export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -30,17 +31,17 @@ export class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
     return (
       <section className="crash" role="alert">
-        <h2>Algo deu errado nesta tela.</h2>
-        <p className="muted">Seus dados continuam salvos. O erro foi anotado em Ajustes → Diagnóstico, de onde dá para copiá-lo.</p>
+        <h2>{t('Algo deu errado nesta tela.')}</h2>
+        <p className="muted">{t('Seus dados continuam salvos. O erro foi anotado em Ajustes → Diagnóstico, de onde dá para copiá-lo.')}</p>
         <div className="actions-row">
           <a className="btn btn-primary" href="#/">
-            Voltar para Hoje
+            {t('Voltar para Hoje')}
           </a>
           <a className="btn btn-line" href="#/ajustes">
-            Abrir o diagnóstico
+            {t('Abrir o diagnóstico')}
           </a>
           <button type="button" className="btn btn-ghost" onClick={() => this.setState({ error: null })}>
-            Tentar de novo
+            {t('Tentar de novo')}
           </button>
         </div>
       </section>

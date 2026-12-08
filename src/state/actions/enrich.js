@@ -11,6 +11,7 @@ import { keyDisplayName } from '../../lib/music.js';
 import { getSinger, getSong, singerName } from '../selectors.js';
 import { mapById } from '../helpers.js';
 
+import { t } from '../../i18n/index.ts';
 export function createEnrich({ ref, commit, toast, enrichTokens }) {
   const enrichSong = (songId, options = {}) => {
     const song = getSong(ref.current, songId);
@@ -62,7 +63,7 @@ export function createEnrich({ ref, commit, toast, enrichTokens }) {
           return next;
         })
       }));
-      if (changed) toast.show('Tom e letra atualizados para "' + title + '".');
+      if (changed) toast.show(t('Tom e letra atualizados para "{nome}".', { nome: title }));
       return changed;
     });
   };

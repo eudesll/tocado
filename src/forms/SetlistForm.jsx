@@ -10,6 +10,7 @@ import { singerName, getSong } from '../state/selectors.js';
 import { formatDuration } from '../lib/format.js';
 import { pad2, plural } from '../lib/text.js';
 
+import { t } from '../i18n/index.ts';
 export function SetlistForm({ setlist }) {
   const { state, actions } = useStore();
   const toast = useToast();
@@ -25,27 +26,27 @@ export function SetlistForm({ setlist }) {
   const submit = () => {
     const n = name.trim();
     if (!n) {
-      toast.show('Dê um nome ao show.');
+      toast.show(t('Dê um nome ao show.'));
       nameRef.current && nameRef.current.focus();
       return;
     }
     const id = actions.saveSetlist({ name: n, songIds: picked }, setlist && setlist.id);
     close();
-    toast.show(setlist ? 'Setlist atualizado.' : 'Setlist criado.');
+    toast.show(setlist ? t('Setlist atualizado.') : t('Setlist criado.'));
     navigate('setlists', id);
   };
 
   return (
     <ModalShell
       spot
-      title={setlist ? 'Editar setlist' : 'Novo setlist'}
-      hint="toque nas músicas na ordem do show"
-      submitLabel={setlist ? 'Salvar setlist' : 'Criar setlist'}
+      title={setlist ? t('Editar setlist') : t('Novo setlist')}
+      hint={t('toque nas músicas na ordem do show')}
+      submitLabel={setlist ? t('Salvar setlist') : t('Criar setlist')}
       onSubmit={submit}
     >
       <div className="spot-form spot-setlist">
         <label className="sr-only" htmlFor="setlistName">
-          Nome do setlist
+          {t('Nome do setlist')}
         </label>
         <input
           id="setlistName"
@@ -57,7 +58,7 @@ export function SetlistForm({ setlist }) {
           autoComplete="off"
           spellCheck="false"
           enterKeyHint="done"
-          placeholder="Nome do show"
+          placeholder={t('Nome do show')}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -65,7 +66,7 @@ export function SetlistForm({ setlist }) {
           <div className="pick-grid">
             <div>
               <p className="spot-label">
-                Repertório <span>toque na ordem do show</span>
+                Repertório <span>{t('toque na ordem do show')}</span>
               </p>
               {pool.map((s) => (
                 <button
@@ -83,7 +84,7 @@ export function SetlistForm({ setlist }) {
               ))}
             </div>
             <div>
-              <p className="spot-label">Ordem do show</p>
+              <p className="spot-label">{t('Ordem do show')}</p>
               {picked.length ? (
                 picked.map((id, i) => {
                   const s = getSong(state, id);
@@ -92,8 +93,8 @@ export function SetlistForm({ setlist }) {
                       key={id}
                       type="button"
                       className="pick-row"
-                      title="Tirar do show"
-                      aria-label={'Tirar ' + s.title + ' do show'}
+                      title={t('Tirar do show')}
+                      aria-label={t('Tirar {nome} do show', { nome: s.title })}
                       onClick={() => setPicked((p) => p.filter((x) => x !== id))}
                     >
                       <b>{pad2(i + 1)}</b>
@@ -103,7 +104,7 @@ export function SetlistForm({ setlist }) {
                   );
                 })
               ) : (
-                <p className="spot-note">Nada ainda. Toque nas músicas ao lado.</p>
+                <p className="spot-note">{t('Nada ainda. Toque nas músicas ao lado.')}</p>
               )}
               {picked.length > 0 && (
                 <p className="pick-total">
@@ -114,7 +115,7 @@ export function SetlistForm({ setlist }) {
             </div>
           </div>
         ) : (
-          <p className="spot-note">Cadastre músicas no repertório para montar a ordem do show.</p>
+          <p className="spot-note">{t('Cadastre músicas no repertório para montar a ordem do show.')}</p>
         )}
       </div>
     </ModalShell>

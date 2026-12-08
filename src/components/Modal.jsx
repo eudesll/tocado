@@ -7,13 +7,39 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
+import { t, tx } from '../i18n/index.ts';
 const ModalContext = createContext(null);
+
+// Saída pelo mesmo caminho da entrada, mais curta (180 ms). Nos testes e com
+// "reduzir movimento" a janela some na hora.
+const EXIT_MS = 180;
+const instantExit = () =>
+  import.meta.env.MODE === 'test' ||
+  (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export function ModalProvider({ children }) {
   const [content, setContent] = useState(null);
-  const close = useCallback(() => setContent(null), []);
-  const open = useCallback((node) => setContent(node), []);
-  const value = useMemo(() => ({ open, close, isOpen: !!content }), [open, close, content]);
+  const [closing, setClosing] = useState(false);
+  const timer = useRef(null);
+  const close = useCallback(() => {
+    clearTimeout(timer.current);
+    if (instantExit()) {
+      setContent(null);
+      return;
+    }
+    setClosing(true);
+    timer.current = setTimeout(() => {
+      setContent(null);
+      setClosing(false);
+    }, EXIT_MS);
+  }, []);
+  const open = useCallback((node) => {
+    clearTimeout(timer.current);
+    setClosing(false);
+    setContent(node);
+  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const value = useMemo(() => ({ open, close, isOpen: !!content && !closing }), [open, close, content, closing]);
 
   useEffect(() => {
     document.body.classList.toggle('modal-open', !!content);
@@ -22,7 +48,11 @@ export function ModalProvider({ children }) {
   return (
     <ModalContext.Provider value={value}>
       {children}
-      {content}
+      {content && (
+        <div className="modal-layer" data-closing={closing ? '' : undefined}>
+          {content}
+        </div>
+      )}
     </ModalContext.Provider>
   );
 }
@@ -41,11 +71,11 @@ export function ModalShell({
   hint,
   spot,
   onSubmit,
-  submitLabel = 'Salvar',
+  submitLabel = t('Salvar'),
   submitDisabled,
   submitBusy,
   hideSubmit,
-  cancelLabel = 'Cancelar',
+  cancelLabel = t('Cancelar'),
   children,
   footerExtra,
   danger
@@ -107,7 +137,7 @@ export function ModalShell({
         <div className="modal-header">
           <h2>{title}</h2>
           {hint && <p className="modal-hint">{hint}</p>}
-          <button type="button" className="icon-btn modal-close" onClick={close} aria-label="Fechar">
+          <button type="button" className="icon-btn modal-close" onClick={close} aria-label={t('Fechar')}>
             <Icon name="close" />
           </button>
         </div>
@@ -129,7 +159,7 @@ export function ModalShell({
             {footerExtra}
             {spot && (
               <span className="modal-keys" aria-hidden="true">
-                <kbd>Enter</kbd> salva · <kbd>Esc</kbd> fecha
+                {tx('{enter} salva · {esc} fecha', { enter: <kbd key="e">Enter</kbd>, esc: <kbd key="x">Esc</kbd> })}
               </span>
             )}
           </div>

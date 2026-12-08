@@ -7,22 +7,23 @@ import { generateId, sanitizeState, defaultState, text } from '../../lib/sanitiz
 import { fold, plural } from '../../lib/text.js';
 import { withCards } from '../helpers.js';
 
+import { t } from '../../i18n/index.ts';
 /** Ações de dados: backup, csv, apagar tudo e dados de teste. ctx: { ref, commit, withUndo, enrichSong, enrichSinger }. */
 export function dataActions({ ref, commit, withUndo }) {
   return {
     /** Substitui tudo por um backup já validado (com desfazer). */
     replaceAll(next, message) {
-      withUndo(message || 'Dados substituídos.', () => withCards(next));
+      withUndo(message || t('Dados substituídos.'), () => withCards(next));
     },
 
     async reset() {
       await Storage.clear();
-      withUndo('Todos os dados foram apagados.', () => defaultState());
+      withUndo(t('Todos os dados foram apagados.'), () => defaultState());
     },
 
     importCsv(csvText) {
       const parsed = Csv.records(csvText);
-      if (!parsed.items.length) return { ok: false, message: 'Nenhuma linha válida encontrada no CSV.' };
+      if (!parsed.items.length) return { ok: false, message: t('Nenhuma linha válida encontrada no CSV.') };
       let addedSingers = 0;
       let addedSongs = 0;
       let duplicates = 0;
@@ -82,13 +83,13 @@ export function dataActions({ ref, commit, withUndo }) {
         addedSongs++;
       });
       const clean = sanitizeState(next);
-      if (!clean.ok) return { ok: false, message: 'Erro ao validar os dados: ' + clean.error };
+      if (!clean.ok) return { ok: false, message: t('Erro ao validar os dados: {erro}', { erro: t(clean.error) }) };
       const ignored = parsed.skipped + duplicates;
       withUndo(
-        'CSV importado: ' +
-          plural(addedSongs, 'música', 'músicas') +
-          ' e ' +
-          plural(addedSingers, 'cantor', 'cantores') +
+        t('CSV importado: {musicas} e {cantores}', {
+          musicas: plural(addedSongs, 'música', 'músicas'),
+          cantores: plural(addedSingers, 'cantor', 'cantores')
+        }) +
           (ignored ? ' · ' + plural(ignored, 'linha ignorada', 'linhas ignoradas') : '') +
           '.',
         () => withCards(clean.state)

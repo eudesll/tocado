@@ -1,4 +1,5 @@
-/* =========================================================================
+import { t } from '../i18n/index.ts';
+import { noteLocal } from './music.js'; /* =========================================================================
  * chords.js — Dicionário de acordes: fórmulas, nomes, leitura de cifra e
  * posições no violão.
  *
@@ -9,18 +10,18 @@
  * ========================================================================= */
 
 export const ROOTS = [
-  { id: 'C', pc: 0, pt: 'Dó' },
-  { id: 'C#', pc: 1, pt: 'Dó#' },
-  { id: 'D', pc: 2, pt: 'Ré' },
-  { id: 'Eb', pc: 3, pt: 'Mi♭' },
-  { id: 'E', pc: 4, pt: 'Mi' },
-  { id: 'F', pc: 5, pt: 'Fá' },
-  { id: 'F#', pc: 6, pt: 'Fá#' },
-  { id: 'G', pc: 7, pt: 'Sol' },
-  { id: 'Ab', pc: 8, pt: 'Lá♭' },
-  { id: 'A', pc: 9, pt: 'Lá' },
-  { id: 'Bb', pc: 10, pt: 'Si♭' },
-  { id: 'B', pc: 11, pt: 'Si' }
+  { id: 'C', pc: 0 },
+  { id: 'C#', pc: 1 },
+  { id: 'D', pc: 2 },
+  { id: 'Eb', pc: 3 },
+  { id: 'E', pc: 4 },
+  { id: 'F', pc: 5 },
+  { id: 'F#', pc: 6 },
+  { id: 'G', pc: 7 },
+  { id: 'Ab', pc: 8 },
+  { id: 'A', pc: 9 },
+  { id: 'Bb', pc: 10 },
+  { id: 'B', pc: 11 }
 ];
 
 /**
@@ -64,16 +65,10 @@ const INTERVAL_NAMES = {
   14: '9ª maior'
 };
 // No °7, o intervalo de 9 semitons é a 7ª diminuta.
-const intervalName = (q, i) => (q.id === '°7' && i === 9 ? '7ª diminuta' : INTERVAL_NAMES[i]);
+const intervalName = (q, i) => t(q.id === '°7' && i === 9 ? '7ª diminuta' : INTERVAL_NAMES[i]);
 
 const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const PT = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
-
-/** Nome em português de uma nota escrita (ex.: "Bb" → "Si♭", "F#" → "Fá#"). */
-export function notePt(name) {
-  return PT[name[0]] + name.slice(1).replace('b', '♭');
-}
 
 /** Bemóis para tônicas com bemol, para Fá e para menores que pedem bemol. */
 function prefersFlats(root, q) {
@@ -96,13 +91,13 @@ export function chordInfo(rootId, qualityId) {
     return { pc, interval: i, name: i === 0 ? root.id : names[pc], intervalName: intervalName(q, i) };
   });
   notes.forEach((n) => {
-    n.namePt = notePt(n.name);
+    n.nameLocal = noteLocal(n.name);
   });
   return {
     root,
     quality: q,
     symbol: root.id + q.id,
-    namePt: root.pt + ' ' + q.pt,
+    nameLocal: noteLocal(root.id) + ' ' + t(q.pt),
     notes
   };
 }

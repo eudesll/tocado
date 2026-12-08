@@ -10,6 +10,7 @@ import * as ArtistPhoto from '../lib/artistPhoto.js';
 import { safeUrl } from '../lib/sanitize.ts';
 import { fold } from '../lib/text.js';
 
+import { t } from '../i18n/index.ts';
 export function SingerForm({ singer, autoSearch }) {
   const { actions } = useStore();
   const toast = useToast();
@@ -26,7 +27,7 @@ export function SingerForm({ singer, autoSearch }) {
     missing: singer ? singer.photoMissing : false,
     queryName: singer ? singer.name : ''
   }));
-  const [status, setStatus] = useState('Foto, gênero e biografia chegam sozinhos enquanto você digita.');
+  const [status, setStatus] = useState(t('Foto, gênero e biografia chegam sozinhos enquanto você digita.'));
   const token = useRef(0);
   const lastQuery = useRef(singer ? singer.name : '');
 
@@ -38,22 +39,24 @@ export function SingerForm({ singer, autoSearch }) {
     if (!force && q === lastQuery.current && (draft.dataUrl || draft.url || draft.missing)) return;
     lastQuery.current = q;
     const my = ++token.current;
-    setStatus('Buscando “' + q + '” na Wikipédia e na Apple Music…');
+    setStatus(t('Buscando “{nome}” na Wikipédia e na Apple Music…', { nome: q }));
     ArtistPhoto.fetchInfo(q)
       .catch(() => null)
       .then((r) => {
         if (my !== token.current) return;
         if (!r || (!r.url && !r.genre && !r.bio)) {
           setDraft({ dataUrl: null, url: null, source: null, genre: '', bio: '', missing: true, queryName: q });
-          setStatus('Nada encontrado para “' + q + '”. Você pode enviar uma foto e preencher o gênero depois.');
+          setStatus(t('Nada encontrado para “{nome}”. Você pode enviar uma foto e preencher o gênero depois.', { nome: q }));
           return;
         }
         setDraft({ ...r, missing: !r.url, queryName: q });
         setStatus(
-          'Dados de ' +
-            (r.source || 'internet') +
-            (r.title && fold(r.title) !== fold(q) ? ' (página “' + r.title + '” — confira se é a pessoa certa)' : '') +
-            '.'
+          r.title && fold(r.title) !== fold(q)
+            ? t('Dados de {fonte} (página “{pagina}” — confira se é a pessoa certa).', {
+                fonte: t(r.source || 'internet'),
+                pagina: r.title
+              })
+            : t('Dados de {fonte}.', { fonte: t(r.source || 'internet') })
         );
       });
   };
@@ -64,8 +67,8 @@ export function SingerForm({ singer, autoSearch }) {
 
   useEffect(() => {
     if (fold(name) === fold(lastQuery.current)) return undefined;
-    const t = setTimeout(() => search(name), 600);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => search(name), 600);
+    return () => clearTimeout(timer);
   }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onFile = (e) => {
@@ -76,15 +79,15 @@ export function SingerForm({ singer, autoSearch }) {
       .then((r) => {
         token.current++;
         setDraft((d) => ({ ...d, dataUrl: r.dataUrl, url: null, source: r.source, missing: false, queryName: name.trim() }));
-        setStatus('Foto enviada por você.');
+        setStatus(t('Foto enviada por você.'));
       })
-      .catch((err) => toast.show(err.message));
+      .catch((err) => toast.show(t(err.message)));
   };
 
   const submit = () => {
     const n = name.trim();
     if (!n) {
-      toast.show('Digite o nome do cantor.');
+      toast.show(t('Digite o nome do cantor.'));
       nameRef.current && nameRef.current.focus();
       return;
     }
@@ -106,7 +109,7 @@ export function SingerForm({ singer, autoSearch }) {
     };
     const id = actions.saveSinger(values, singer && singer.id);
     close();
-    toast.show('Cantor salvo' + (photo || photoUrl ? ' com foto.' : '. Buscando dados…'));
+    toast.show(photo || photoUrl ? t('Cantor salvo com foto.') : t('Cantor salvo. Buscando dados…'));
     if (!(photo || photoUrl) || !values.genre || !values.notes) actions.enrichSinger(id, n);
   };
 
@@ -114,21 +117,21 @@ export function SingerForm({ singer, autoSearch }) {
   return (
     <ModalShell
       spot
-      title={singer ? 'Editar cantor' : 'Novo cantor'}
-      hint="foto, gênero e biografia chegam sozinhos"
-      submitLabel="Salvar cantor"
+      title={singer ? t('Editar cantor') : t('Novo cantor')}
+      hint={t('foto, gênero e biografia chegam sozinhos')}
+      submitLabel={t('Salvar cantor')}
       onSubmit={submit}
     >
       <div className="spot-form spot-singer">
         <div className={'spot-portrait' + (src ? ' has-photo' : '')}>
-          {src ? <img src={src} alt={'Foto de ' + name} /> : <Icon name="mic" />}
+          {src ? <img src={src} alt={t('Foto de {nome}', { nome: name })} /> : <Icon name="mic" />}
         </div>
         <button type="button" className="spot-link" onClick={() => fileRef.current.click()}>
-          <Icon name="upload" /> {src ? 'Trocar foto' : 'Enviar foto'}
+          <Icon name="upload" /> {src ? t('Trocar foto') : t('Enviar foto')}
         </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
         <label className="sr-only" htmlFor="singerName">
-          Nome do artista
+          {t('Nome do artista')}
         </label>
         <input
           id="singerName"
@@ -139,7 +142,7 @@ export function SingerForm({ singer, autoSearch }) {
           autoComplete="off"
           spellCheck="false"
           enterKeyHint="done"
-          placeholder="Quem canta?"
+          placeholder={t('Quem canta?')}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
