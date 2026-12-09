@@ -342,44 +342,10 @@
   @media (hover: hover) and (pointer: fine) { .queue-card:hover, .disc-tile:hover, .ticket:hover { transform: none; } }
 }
 
-/* ---------- Afinador (ensaio) ---------- */
-.tuner { scroll-margin-top: 96px; }
-.tuner-face { padding: 4px 0 2px; text-align: center; }
-.tuner-note {
-  display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 64px; margin: 0;
-  font-family: var(--font-display); font-style: italic; font-size: 56px; line-height: 1.1; color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.tuner-note small { font-family: var(--font-ui); font-style: normal; font-size: 13px; letter-spacing: .08em; color: var(--muted); }
-.tuner-idle { color: var(--muted); }
-.tuner-meter {
-  position: relative; height: 28px; margin: 6px 4px 0; border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--text) 6%, transparent); overflow: hidden;
-}
-/* Faixa de ±5 cents: o "alvo". */
-.tuner-zone { position: absolute; top: 0; bottom: 0; left: 45%; width: 10%; background: color-mix(in srgb, var(--success) 22%, transparent); }
-.tuner-center { position: absolute; top: 4px; bottom: 4px; left: 50%; width: 1px; background: var(--border-strong); }
-/* A agulha anda em % da própria largura do medidor: ±50 cents = ±50%. */
-.tuner-needle { position: absolute; inset: 0; transition: transform 90ms linear, opacity 150ms ease; }
-.tuner-needle::after {
-  content: ""; position: absolute; top: 3px; bottom: 3px; left: calc(50% - 2px); width: 4px; border-radius: 2px;
-  background: var(--accent); box-shadow: 0 0 12px var(--accent);
-}
-.in-tune .tuner-needle::after { background: var(--success); box-shadow: 0 0 14px var(--success); }
-.in-tune .tuner-note { color: var(--success); }
-.tuner-scale { display: flex; justify-content: space-between; margin: 4px 4px 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tuner-hint { min-height: 1.5em; margin: 8px 0 0 !important; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.tuner-acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 14px; }
-.tuner-acts .btn { justify-content: center; padding-left: 8px; padding-right: 8px; }
-.tuner-ref { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 10px; }
-.tuner-oct { display: flex; gap: 4px; }
-.tuner-oct .filter-chip { font-size: 12px; }
+/* Controles reaproveitados pelo afinador (Utilitários). */
 .tuner-a4 { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .tuner-a4 .icon-btn { width: 30px; height: 30px; font-size: 17px; }
 .tuner-error { margin-top: 6px !important; color: var(--danger); }
-@media (prefers-reduced-motion: reduce) {
-  .tuner-needle { transition: opacity 150ms ease; }
-}
 
 /* ---------- Trechos como atalho de ensaio ---------- */
 .part-go { color: var(--text); text-decoration: none; transition: transform var(--press) var(--ease-out), box-shadow 150ms ease; }
@@ -423,31 +389,7 @@ button.verse-cur { width: 100%; padding: 0; border: 0; border-radius: 6px; backg
   .verse-cur { animation: fade-only 120ms ease both; }
 }
 
-/* ---------- Utilitários ---------- */
-.tools > .pill-tabs { margin-bottom: clamp(20px, 3vw, 32px); }
-.tools-tuner { max-width: 520px; }
-.tools-tuner .tuner { padding: 24px; }
-.tools-tuner .tuner-note { min-height: 104px; font-size: clamp(72px, 12vw, 96px); }
-.tools-tuner .tuner-meter { height: 34px; }
-.tools-tuner > p { margin-top: 12px; }
-
-.chord-search { display: flex; gap: 8px; max-width: 560px; }
-.chord-search .search-field { flex: 1; }
-.chord-error { margin: 8px 0 0; color: var(--danger); }
-.chord-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.chord-root { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding-top: 6px; padding-bottom: 6px; line-height: 1.1; }
-.chord-root b { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
-.chord-root small { font-size: 10.5px; opacity: .75; }
-.chord-head { margin-top: clamp(24px, 4vw, 40px); }
-.chord-symbol {
-  margin: 0; padding-top: .06em; font-family: var(--font-display); font-style: italic; font-weight: 400;
-  font-size: clamp(64px, 10vw, 120px); line-height: .95; letter-spacing: -.02em;
-}
-.chord-name { margin: 8px 0 14px; color: var(--text-soft); font-size: 16px; }
-.chord-sub { margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.gdiagrams { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.gcard { margin: 0; padding: 14px 12px 10px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
-.gcard figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+/* ---------- Utilitários: diagramas de violão e teclado ---------- */
 .gcode { font-size: 12px; letter-spacing: .02em; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .gdiagram { display: block; width: 100%; max-width: 170px; margin: 0 auto; }
 .g-fret, .g-string { stroke: color-mix(in srgb, var(--text) 32%, transparent); stroke-width: 1; }
@@ -458,7 +400,6 @@ button.verse-cur { width: 100%; padding: 0; border: 0; border-radius: 6px; backg
 .g-dot { fill: var(--text); }
 .g-root { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
 .g-barre { fill: var(--text); }
-.piano-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .piano { display: block; width: 100%; max-width: 560px; height: auto; }
 .p-white { fill: #f4efe6; stroke: color-mix(in srgb, var(--text) 25%, transparent); }
 .p-black { fill: #1b1814; stroke: #000; }
@@ -467,10 +408,6 @@ button.verse-cur { width: 100%; padding: 0; border: 0; border-radius: 6px; backg
 .p-root { fill: var(--accent) !important; }
 .p-label { font-size: 10px; font-weight: 600; fill: #1b1814; }
 .p-label-out { fill: var(--text-soft); }
-@media (max-width: 640px) {
-  .gdiagrams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chord-root { min-width: 46px; }
-}
 
 /* "Onde entra": alternativa ao arrasto para teclado, leitor de tela e toque */
 .pool-where { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
@@ -535,3 +472,82 @@ button.verse-cur { width: 100%; padding: 0; border: 0; border-radius: 6px; backg
   box-shadow: inset 0 0 0 1px var(--border);
 }
 .lang-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Utilitários no estilo Holofote ---------- */
+.tools .ho-tabs { justify-content: center; margin-bottom: 8px; }
+.ho-stage, .ho-chords { position: relative; isolation: isolate; text-align: center; padding: clamp(24px, 4vw, 48px) 0 8px; }
+/* A luz do palco atrás da nota (ou do acorde), com bordas que se dissolvem. */
+.ho-stage::before, .ho-chords::before {
+  content: ''; position: absolute; z-index: -1; inset: -80px -10vw auto; height: 640px; pointer-events: none;
+  background: radial-gradient(ellipse 40% 46% at 50% 42%, var(--glow), transparent 100%);
+}
+.ho-note {
+  display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 1em; margin: 6px 0 0;
+  font-family: var(--font-display); font-style: italic; font-size: clamp(120px, 22vw, 240px); line-height: .9; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums; transition: color 200ms ease;
+}
+.ho-note-oct { font-family: var(--font-ui); font-style: normal; font-size: 18px; letter-spacing: .1em; color: var(--muted); }
+.ho-idle { color: var(--muted); opacity: .45; }
+.ho-note.in-tune { color: var(--success); }
+/* Linha de afinação: ±50 cents = ±50% da largura; a faixa verde é o alvo (±5). */
+.ho-line { position: relative; width: min(520px, 86%); height: 2px; margin: 26px auto 0; background: var(--border-strong); }
+.ho-line-zone { position: absolute; top: -6px; bottom: -6px; left: 45%; width: 10%; border-radius: 4px; background: color-mix(in srgb, var(--success) 22%, transparent); }
+.ho-line-dot { position: absolute; inset: 0; transition: transform 90ms linear, opacity 150ms ease; }
+.ho-line-dot::after {
+  content: ''; position: absolute; top: -7px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 22px 4px var(--accent);
+}
+.ho-line.in-tune .ho-line-dot::after { background: var(--success); box-shadow: 0 0 22px 4px var(--success); }
+.ho-hint { min-height: 1.4em; margin: 18px 0 0; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.ho-stage .spot-cta { justify-content: center; margin-top: 28px; }
+.ho-ref { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-top: 22px; }
+.ho-privacy { margin-top: 18px; }
+
+.chord-search { display: flex; gap: 8px; }
+.chord-search .search-field { flex: 1; }
+.chord-error { margin: 8px 0 0; color: var(--danger); }
+.ho-search { max-width: 480px; margin: 0 auto; }
+.ho-chord-title { margin-top: clamp(24px, 4vw, 40px); }
+.ho-chord-title .spot-title { font-size: clamp(96px, 16vw, 180px); }
+.ho-roots { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 28px; }
+.ho-root {
+  display: inline-flex; flex-direction: column; align-items: center; min-width: 54px; padding: 8px 6px 6px; border: 0; border-radius: 14px;
+  background: none; color: var(--muted); font-family: var(--font-display); font-style: italic; font-size: 30px; line-height: 1;
+  transition: color 150ms ease, background-color 150ms ease, transform var(--press) var(--ease-out);
+}
+.ho-root small { margin-top: 4px; font-family: var(--font-ui); font-style: normal; font-size: 10.5px; letter-spacing: .04em; }
+.ho-root[aria-pressed='true'] { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ho-root:active { transform: scale(.97); }
+.ho-qualities { margin-top: 14px; }
+.ho-shapes { display: flex; justify-content: center; gap: 12px; margin-top: 36px; padding: 4px 4px 12px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.ho-shape {
+  position: relative; flex: 0 0 172px; margin: 0; padding: 16px 12px 10px; border-radius: var(--radius-xl); scroll-snap-align: start;
+  background: linear-gradient(160deg, var(--surface-3), var(--surface)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 0 0 1px var(--border);
+}
+.ho-shape-num { position: absolute; top: 10px; left: 14px; font-family: var(--font-display); font-size: 22px; color: var(--muted); }
+.ho-shape figcaption { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.ho-legend { margin-top: 4px; }
+.ho-piano { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 28px; }
+.ho-piano .piano { max-width: 520px; }
+@media (hover: hover) and (pointer: fine) {
+  .ho-root:not([aria-pressed='true']):hover { color: var(--text); }
+}
+@media (max-width: 640px) {
+  .ho-shapes { justify-content: flex-start; margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ho-line-dot { transition: opacity 150ms ease; }
+  .ho-root:active { transform: none; }
+}
+
+/* ---------- Tema claro (Matinê): papel e sombras quentes ---------- */
+/* Grão de papel quente por cima da sala clara. */
+:root:not([data-theme="dark"]) body::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .08; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Painéis flutuam com sombra quente em vez de borda. */
+:root:not([data-theme="dark"]) :is(.panel, .ticket:not(.ticket-new), .first-step, .ho-shape, .unit, .pool, .search-field) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 2px rgba(90, 56, 20, .08), 0 14px 30px -22px rgba(90, 56, 20, .4);
+}
+:root:not([data-theme="dark"]) .app-header { box-shadow: inset 0 1px 0 #fff, 0 10px 30px -14px rgba(90, 56, 20, .35); }

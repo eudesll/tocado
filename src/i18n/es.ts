@@ -1,5 +1,9 @@
 /* es.ts — Espanhol. Chave: o texto em português usado no código (ver i18n/index.ts). */
 const es: Record<string, string> = {
+  Ouvindo: 'Escuchando',
+  Tocando: 'Sonando',
+  'Cante ou toque uma nota longa, ou ouça o Lá para afinar de ouvido.': 'Canta o toca una nota larga, o escucha el La para afinar de oído.',
+  'Ouvir no teclado': 'Escuchar en el teclado',
   ' (segure e arraste)': ' (mantén pulsado y arrastra)',
   '"{nome}" saiu do show.': '"{nome}" salió del show.',
   '(feito)': '(hecho)',

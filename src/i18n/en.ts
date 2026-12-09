@@ -1,5 +1,9 @@
 /* en.ts — Inglês. Chave: o texto em português usado no código (ver i18n/index.ts). */
 const en: Record<string, string> = {
+  Ouvindo: 'Listening',
+  Tocando: 'Playing',
+  'Cante ou toque uma nota longa, ou ouça o Lá para afinar de ouvido.': 'Sing or play a long note, or play the A to tune by ear.',
+  'Ouvir no teclado': 'Hear it on the keyboard',
   ' (segure e arraste)': ' (press and hold, then drag)',
   '"{nome}" saiu do show.': '"{nome}" left the show.',
   '(feito)': '(done)',

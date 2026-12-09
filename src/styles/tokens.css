@@ -19,23 +19,23 @@
   src: url("../assets/fonts/instrument-serif-italic.woff2") format("woff2");
 }
 
-/* Matinê (claro) */
+/* Matinê (claro): papel creme, luz de sol no topo, painéis que flutuam com sombra quente. */
 :root {
   color-scheme: light;
-  --bg: #f2eadc;
-  --glow: rgba(232, 110, 60, .16);
-  --surface: #fbf6ec;
-  --surface-2: #f2eadc;
-  --surface-3: #e7ddcc;
-  --border: rgba(26, 23, 18, .1);
-  --border-strong: rgba(26, 23, 18, .2);
-  --text: #1a1712;
-  --text-soft: #3a342a;
-  --muted: #655d50;
+  --bg: #f3e9d8;
+  --glow: rgba(244, 150, 70, .3);
+  --surface: #fdf8ef;
+  --surface-2: #f6eddf;
+  --surface-3: #eadcc6;
+  --border: rgba(80, 52, 22, .1);
+  --border-strong: rgba(80, 52, 22, .2);
+  --text: #1d1813;
+  --text-soft: #3d3428;
+  --muted: #62584a;
 
-  --accent: #ad3814;
-  --accent-hover: #962f10;
-  --accent-soft: rgba(173, 56, 20, .1);
+  --accent: #a8360f;
+  --accent-hover: #8f2d0c;
+  --accent-soft: rgba(168, 54, 15, .11);
   --on-accent: #fff7f2;
   --danger: #a3271b;
   --danger-soft: rgba(163, 39, 27, .1);
@@ -43,11 +43,11 @@
   --warning: #8a6410;
   --warning-soft: rgba(138, 100, 16, .12);
   --on-warning: #fffdf7;
-  --success: #3f7a4f;
+  --success: #3b744b;
   --on-success: #f4fbf5;
 
-  --glass: rgba(255, 251, 243, .74);
-  --glass-edge: rgba(255, 255, 255, .75);
+  --glass: rgba(255, 250, 240, .78);
+  --glass-edge: rgba(255, 255, 255, .9);
 
   --radius-sm: 8px;
   --radius: 12px;
@@ -55,7 +55,7 @@
   --radius-xl: 22px;
   --radius-pill: 999px;
 
-  --shadow-lg: 0 12px 32px rgba(26, 23, 18, .12), 0 48px 90px -36px rgba(26, 23, 18, .5);
+  --shadow-lg: 0 14px 34px rgba(90, 56, 20, .14), 0 50px 90px -40px rgba(90, 56, 20, .45);
 
   --font-ui: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;

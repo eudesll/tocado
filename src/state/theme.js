@@ -18,7 +18,7 @@ function saved() {
 export function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-    meta.setAttribute('content', theme === 'dark' ? '#0b0a08' : '#f2eadc');
+    meta.setAttribute('content', theme === 'dark' ? '#0b0a08' : '#f3e9d8');
   });
 }
 

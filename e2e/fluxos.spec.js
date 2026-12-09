@@ -68,7 +68,7 @@ test('ensaio completo pelo teclado agenda o próximo', async ({ page, isMobile }
 test('utilitários: dicionário de acordes acha Bm com pestana', async ({ page }) => {
   await freshApp(page, '#/utilitarios/acordes');
   await page.getByLabel('Digite uma cifra').fill('Bm');
-  await page.getByRole('button', { name: 'Mostrar' }).click();
+  await page.getByLabel('Digite uma cifra').press('Enter');
   await expect(page.getByRole('heading', { name: 'Bm' })).toBeVisible();
   await expect(page.locator('.gcode', { hasText: 'x 2 4 4 3 2' })).toBeVisible();
   await expect(page.getByRole('img', { name: /pestana na casa 2/ })).toBeVisible();

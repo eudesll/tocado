@@ -1,85 +1,73 @@
 /* =========================================================================
- * Tuner.jsx — Afinador (aparência). A lógica vive em useTunerEngine.js.
- *   - Microfone: mostra a nota que você canta ou toca e o desvio em cents.
- *   - Lá de referência: para afinar de ouvido quando não há microfone.
+ * Tuner.jsx — Afinador no estilo Holofote: a nota ouvida ocupa o centro,
+ * gigante e em itálico, sob o mesmo foco de luz da tela Hoje.
+ * A lógica (microfone, detecção, nota de referência) vive em useTunerEngine.js.
  * ========================================================================= */
 import { Icon } from './Icon.jsx';
 import { useTunerEngine, tunerHint, fmtHz, A_MIN, A_MAX } from './useTunerEngine.js';
 import { t } from '../i18n/index.ts';
 
 export function Tuner() {
-  const engine = useTunerEngine();
-  const { a4, setA4, toneMidi, setToneMidi, toneFreq, listening, toneOn, reading, note, cents, inTune, error } = engine;
-  const { startMic, stopMic, startTone, stopTone } = engine;
-  const octave = toneMidi === 57 ? 3 : 4;
-  const setOctave = (o) => setToneMidi(o === 3 ? 57 : 69);
-  const hint = tunerHint(engine);
-
+  const e = useTunerEngine();
+  const hint = tunerHint(e);
   return (
-    <div className="panel tuner" id="afinador">
-      <h2>{t('Afinador')}</h2>
-      <div className={'tuner-face' + (inTune ? ' in-tune' : '') + (listening ? ' is-on' : '')}>
-        <p className="tuner-note" aria-hidden="true">
-          {note ? (
-            <>
-              {note.nameLocal}
-              <small>
-                {note.name}
-                {note.octave}
-              </small>
-            </>
-          ) : (
-            <span className="tuner-idle">{listening ? '…' : '—'}</span>
-          )}
-        </p>
-        <div className="tuner-meter" aria-hidden="true">
-          <span className="tuner-zone" />
-          <span className="tuner-center" />
-          <span className="tuner-needle" style={{ transform: 'translateX(' + cents + '%)', opacity: note ? 1 : 0 }} />
-        </div>
-        <div className="tuner-scale" aria-hidden="true">
-          <span>−50</span>
-          <span>0</span>
-          <span>+50 cents</span>
-        </div>
-        <p className="tuner-hint" role="status" aria-live="polite">
-          {note ? (
-            <>
-              {hint} · {note.cents > 0 ? '+' : note.cents < 0 ? '−' : ''}
-              {Math.abs(note.cents)} cents · {fmtHz(reading.freq)}
-            </>
-          ) : (
-            hint
-          )}
-          {note && <span className="sr-only"> {t('Nota {nota}.', { nota: note.nameLocal + note.octave })}</span>}
-        </p>
+    <section className="ho-stage" aria-labelledby="tunerTitle">
+      <h2 className="sr-only" id="tunerTitle">
+        {t('Afinador')}
+      </h2>
+      <p className="eyebrow">
+        {e.listening ? t('Ouvindo') : e.toneOn ? t('Tocando') : t('Afinador')} ·{' '}
+        <b>{e.toneOn ? fmtHz(e.toneFreq) : t('Lá') + ' = ' + e.a4 + ' Hz'}</b>
+      </p>
+      <div className={'ho-note' + (e.inTune ? ' in-tune' : '')} aria-hidden="true">
+        {e.note ? (
+          <>
+            <span className="ho-note-name">{e.note.nameLocal}</span>
+            <span className="ho-note-oct">{e.note.octave}</span>
+          </>
+        ) : (
+          <span className={'ho-note-name' + (e.toneOn ? '' : ' ho-idle')}>{t('Lá')}</span>
+        )}
       </div>
-
-      <div className="tuner-acts">
+      <div className={'ho-line' + (e.inTune ? ' in-tune' : '')} aria-hidden="true">
+        <span className="ho-line-zone" />
+        <span className="ho-line-dot" style={{ transform: 'translateX(' + e.cents + '%)', opacity: e.note ? 1 : 0 }} />
+      </div>
+      <p className="ho-hint" role="status" aria-live="polite">
+        {e.note ? (
+          <>
+            {hint} · {e.note.cents > 0 ? '+' : e.note.cents < 0 ? '−' : ''}
+            {Math.abs(e.note.cents)} cents · {fmtHz(e.reading.freq)}
+            <span className="sr-only"> {t('Nota {nota}.', { nota: e.note.nameLocal + e.note.octave })}</span>
+          </>
+        ) : (
+          hint || t('Cante ou toque uma nota longa, ou ouça o Lá para afinar de ouvido.')
+        )}
+      </p>
+      <div className="spot-cta">
         <button
           type="button"
-          className={'btn btn-sm ' + (listening ? 'btn-primary' : 'btn-line')}
-          aria-pressed={listening}
-          onClick={() => (listening ? stopMic() : startMic())}
+          className="btn btn-primary btn-go"
+          aria-pressed={e.listening}
+          onClick={() => (e.listening ? e.stopMic() : e.startMic())}
         >
-          <Icon name="mic" /> {listening ? t('Parar microfone') : t('Ouvir pelo microfone')}
+          <Icon name="mic" /> {e.listening ? t('Parar microfone') : t('Ouvir pelo microfone')}
         </button>
         <button
           type="button"
-          className={'btn btn-sm ' + (toneOn ? 'btn-primary' : 'btn-line')}
-          aria-pressed={toneOn}
-          onClick={() => (toneOn ? stopTone() : startTone())}
+          className={'btn btn-lg ' + (e.toneOn ? 'btn-primary' : 'btn-line')}
+          aria-pressed={e.toneOn}
+          onClick={() => (e.toneOn ? e.stopTone() : e.startTone())}
         >
-          <Icon name={toneOn ? 'stop' : 'speaker'} /> {toneOn ? t('Parar o Lá') : t('Tocar Lá')}
+          <Icon name={e.toneOn ? 'stop' : 'speaker'} /> {e.toneOn ? t('Parar o Lá') : t('Tocar Lá')}
         </button>
       </div>
-
-      <div className="tuner-ref">
-        <div className="tuner-oct" role="group" aria-label={t('Oitava do Lá de referência')}>
-          <button type="button" className="filter-chip" aria-pressed={octave === 4} onClick={() => setOctave(4)}>
+      <div className="ho-ref">
+        <div className="chips chips-center" role="group" aria-label={t('Oitava do Lá de referência')}>
+          <button type="button" className="filter-chip" aria-pressed={e.toneMidi === 69} onClick={() => e.setToneMidi(69)}>
             {t('Lá 4 · agudo')}
           </button>
-          <button type="button" className="filter-chip" aria-pressed={octave === 3} onClick={() => setOctave(3)}>
+          <button type="button" className="filter-chip" aria-pressed={e.toneMidi === 57} onClick={() => e.setToneMidi(57)}>
             {t('Lá 3 · grave')}
           </button>
         </div>
@@ -88,34 +76,31 @@ export function Tuner() {
             type="button"
             className="icon-btn"
             aria-label={t('Baixar a referência em 1 Hz')}
-            disabled={a4 <= A_MIN}
-            onClick={() => setA4((v) => Math.max(A_MIN, v - 1))}
+            disabled={e.a4 <= A_MIN}
+            onClick={() => e.setA4((v) => Math.max(A_MIN, v - 1))}
           >
             −
           </button>
           <span>
-            {t('Lá')} = <strong>{a4} Hz</strong>
+            {t('Lá')} = <strong>{e.a4} Hz</strong>
           </span>
           <button
             type="button"
             className="icon-btn"
             aria-label={t('Subir a referência em 1 Hz')}
-            disabled={a4 >= A_MAX}
-            onClick={() => setA4((v) => Math.min(A_MAX, v + 1))}
+            disabled={e.a4 >= A_MAX}
+            onClick={() => e.setA4((v) => Math.min(A_MAX, v + 1))}
           >
             +
           </button>
         </div>
       </div>
-      <p className="muted small">
-        {toneOn ? t('Tocando {freq}.', { freq: fmtHz(toneFreq) }) + ' ' : ''}
-        {t('O áudio do microfone é analisado só neste aparelho.')}
-      </p>
-      {error && (
+      <p className="muted small ho-privacy">{t('O áudio do microfone é analisado só neste aparelho.')}</p>
+      {e.error && (
         <p className="tuner-error small" role="alert">
-          {error}
+          {e.error}
         </p>
       )}
-    </div>
+    </section>
   );
 }
