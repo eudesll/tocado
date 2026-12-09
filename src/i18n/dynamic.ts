@@ -69,6 +69,13 @@ export const DYNAMIC_KEYS: string[] = [
   'Tempo esgotado ao carregar a imagem',
   'Escolha um arquivo de imagem.',
   'Falha ao ler o arquivo.',
+  // Campo harmônico (modos e funções)
+  'Maior',
+  'Menor natural',
+  'Menor harmônico',
+  'tônica',
+  'subdominante',
+  'dominante',
   // Tipos de acorde e intervalos
   'maior',
   'menor',

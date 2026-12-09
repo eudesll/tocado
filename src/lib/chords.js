@@ -1,5 +1,4 @@
-import { t } from '../i18n/index.ts';
-import { noteLocal } from './music.js'; /* =========================================================================
+/* =========================================================================
  * chords.js — Dicionário de acordes: fórmulas, nomes, leitura de cifra e
  * posições no violão.
  *
@@ -8,6 +7,8 @@ import { noteLocal } from './music.js'; /* =====================================
  * essenciais presentes, no máximo 4 dedos contando a pestana) e mostra as
  * mais confortáveis primeiro.
  * ========================================================================= */
+import { t } from '../i18n/index.ts';
+import { noteLocal } from './music.js';
 
 export const ROOTS = [
   { id: 'C', pc: 0 },
@@ -239,3 +240,93 @@ export function voicingMidi(frets) {
 }
 
 export const stringName = (s) => STRING_NAMES[s];
+
+/* ---------- Campo harmônico ---------- */
+
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const ROOT_BY_PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+/**
+ * Modos do campo harmônico. Para cada grau: intervalo a partir da tônica,
+ * numeral romano, tipo de acorde em tríade e em tétrade, e função harmônica
+ * (T tônica, S subdominante, D dominante).
+ */
+export const FIELD_MODES = {
+  maior: {
+    label: 'Maior',
+    degrees: [
+      [0, 'I', '', '7M', 'T'],
+      [2, 'ii', 'm', 'm7', 'S'],
+      [4, 'iii', 'm', 'm7', 'T'],
+      [5, 'IV', '', '7M', 'S'],
+      [7, 'V', '', '7', 'D'],
+      [9, 'vi', 'm', 'm7', 'T'],
+      [11, 'vii°', '°', 'm7(b5)', 'D']
+    ]
+  },
+  natural: {
+    label: 'Menor natural',
+    degrees: [
+      [0, 'i', 'm', 'm7', 'T'],
+      [2, 'ii°', '°', 'm7(b5)', 'S'],
+      [3, 'III', '', '7M', 'T'],
+      [5, 'iv', 'm', 'm7', 'S'],
+      [7, 'v', 'm', 'm7', 'D'],
+      [8, 'VI', '', '7M', 'S'],
+      [10, 'VII', '', '7', 'D']
+    ]
+  },
+  harmonico: {
+    label: 'Menor harmônico',
+    // III aumentado não tem tétrade no dicionário: fica a tríade (+).
+    degrees: [
+      [0, 'i', 'm', 'm7M', 'T'],
+      [2, 'ii°', '°', 'm7(b5)', 'S'],
+      [3, 'III+', '+', '+', 'T'],
+      [5, 'iv', 'm', 'm7', 'S'],
+      [7, 'V', '', '7', 'D'],
+      [8, 'VI', '', '7M', 'S'],
+      [11, 'vii°', '°', '°7', 'D']
+    ]
+  }
+};
+
+export const FUNCTION_NAMES = { T: 'tônica', S: 'subdominante', D: 'dominante' };
+
+/** Nome da nota com a letra certa para o grau (ex.: Mi# em Fá# maior). */
+function spell(rootId, degreeIndex, pc) {
+  const letter = LETTERS[(LETTERS.indexOf(rootId[0]) + degreeIndex) % 7];
+  const diff = (((pc - LETTER_PC[letter]) % 12) + 12) % 12;
+  const acc = { 0: '', 1: '#', 2: '##', 11: 'b', 10: 'bb' }[diff];
+  return acc == null ? ROOT_BY_PC[pc] : letter + acc;
+}
+
+/**
+ * Campo harmônico de uma tônica.
+ * @param {string} rootId  tônica (um id de ROOTS, ex.: 'F#')
+ * @param {'maior'|'natural'|'harmonico'} mode
+ * @param {boolean} tetrads  true para acordes de quatro notas (7M, m7…)
+ * @returns {{ degree: number, roman: string, name: string, symbol: string,
+ *   rootId: string, quality: string, fn: 'T'|'S'|'D' }[]}
+ */
+export function harmonicField(rootId, mode = 'maior', tetrads = false) {
+  const root = findRoot(rootId);
+  const m = FIELD_MODES[mode];
+  if (!root || !m) return [];
+  return m.degrees.map(([interval, roman, triad, tetrad, fn], i) => {
+    const pc = (root.pc + interval) % 12;
+    const quality = tetrads ? tetrad : triad;
+    const name = spell(root.id, i, pc);
+    return {
+      degree: i + 1,
+      // Na tétrade, o grau meio-diminuto se escreve com ø (viiø, iiø).
+      roman: quality === 'm7(b5)' ? roman.replace('°', 'ø') : roman,
+      name,
+      symbol: name + quality,
+      rootId: ROOT_BY_PC[pc],
+      quality,
+      fn
+    };
+  });
+}

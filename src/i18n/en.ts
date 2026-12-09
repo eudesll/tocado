@@ -1,5 +1,18 @@
 /* en.ts — Inglês. Chave: o texto em português usado no código (ver i18n/index.ts). */
 const en: Record<string, string> = {
+  'Campo harmônico de {tom}': 'Harmonic field of {tom}',
+  Maior: 'Major',
+  'Menor natural': 'Natural minor',
+  'Menor harmônico': 'Harmonic minor',
+  Tríades: 'Triads',
+  Tétrades: 'Seventh chords',
+  'Ouvir o campo': 'Hear the field',
+  Parar: 'Stop',
+  'Modo do campo harmônico': 'Harmonic field mode',
+  'Notas por acorde': 'Notes per chord',
+  subdominante: 'subdominant',
+  dominante: 'dominant',
+  'Toque num grau para ver o acorde; o campo continua no tom de {tom}.': 'Tap a degree to see its chord; the field stays in {tom}.',
   Ouvindo: 'Listening',
   Tocando: 'Playing',
   'Cante ou toque uma nota longa, ou ouça o Lá para afinar de ouvido.': 'Sing or play a long note, or play the A to tune by ear.',

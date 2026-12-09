@@ -1,5 +1,18 @@
 /* es.ts — Espanhol. Chave: o texto em português usado no código (ver i18n/index.ts). */
 const es: Record<string, string> = {
+  'Campo harmônico de {tom}': 'Campo armónico de {tom}',
+  Maior: 'Mayor',
+  'Menor natural': 'Menor natural',
+  'Menor harmônico': 'Menor armónico',
+  Tríades: 'Tríadas',
+  Tétrades: 'Cuatríadas',
+  'Ouvir o campo': 'Escuchar el campo',
+  Parar: 'Detener',
+  'Modo do campo harmônico': 'Modo del campo armónico',
+  'Notas por acorde': 'Notas por acorde',
+  subdominante: 'subdominante',
+  dominante: 'dominante',
+  'Toque num grau para ver o acorde; o campo continua no tom de {tom}.': 'Toca un grado para ver el acorde; el campo sigue en {tom}.',
   Ouvindo: 'Escuchando',
   Tocando: 'Sonando',
   'Cante ou toque uma nota longa, ou ouça o Lá para afinar de ouvido.': 'Canta o toca una nota larga, o escucha el La para afinar de oído.',

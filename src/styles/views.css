@@ -551,3 +551,39 @@ button.verse-cur { width: 100%; padding: 0; border: 0; border-radius: 6px; backg
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 2px rgba(90, 56, 20, .08), 0 14px 30px -22px rgba(90, 56, 20, .4);
 }
 :root:not([data-theme="dark"]) .app-header { box-shadow: inset 0 1px 0 #fff, 0 10px 30px -14px rgba(90, 56, 20, .35); }
+
+/* ---------- Campo harmônico (dicionário de acordes) ---------- */
+.hf { margin-top: clamp(32px, 5vw, 48px); text-align: left; }
+.hf-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.hf-head h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(24px, 3vw, 32px); }
+.hf-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.hf-degrees { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hf-degree {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; padding: 14px 12px 12px;
+  border: 0; border-radius: var(--radius-lg); background: var(--surface); color: var(--text); text-align: left;
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: transform var(--press) var(--ease-out), box-shadow 150ms ease, background-color 150ms ease;
+}
+.hf-roman { font-family: var(--font-display); font-style: italic; font-size: 34px; line-height: 1; }
+.hf-symbol { margin-top: 10px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hf-fn { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.hf-fn i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.hf-T .hf-fn i { background: var(--success); }
+.hf-S .hf-fn i { background: var(--warning); }
+.hf-D .hf-fn i { background: var(--accent); }
+.hf-degree[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); }
+.hf-degree.is-playing { box-shadow: inset 0 0 0 2px var(--accent), 0 0 24px -4px var(--accent); }
+.hf-degree:active { transform: scale(.97); }
+.hf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.hf-foot p { margin: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .hf-degree:not([aria-pressed='true']):hover { box-shadow: inset 0 0 0 1px var(--border-strong); }
+}
+@media (max-width: 760px) {
+  /* No celular, os sete graus rolam de lado, como uma régua. */
+  .hf-degrees { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 2px 20px 8px; }
+  .hf-degrees li { flex: 0 0 104px; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-degree:active { transform: none; }
+}

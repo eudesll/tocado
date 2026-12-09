@@ -232,3 +232,21 @@ test('paleta abre com Ctrl+K e navega para a música', async () => {
   });
   assert.match(window.location.hash, /#\/musica\/m3/);
 });
+
+test('campo harmônico: o grau mostra o acorde e o campo fica no tom', async () => {
+  render(<App initialState={sampleState()} />);
+  await go('#/utilitarios/acordes');
+  assert.ok(await screen.findByRole('heading', { name: 'Campo harmônico de Dó maior' }));
+  fireEvent.click(screen.getByRole('button', { name: /^viAm/ }));
+  assert.ok(screen.getByRole('heading', { name: 'Am' }));
+  assert.ok(screen.getByRole('heading', { name: 'Campo harmônico de Dó maior' }));
+  assert.equal(screen.getByRole('button', { name: /^viAm/ }).getAttribute('aria-pressed'), 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Tétrades' }));
+  assert.ok(screen.getByRole('button', { name: /^viiøBm7\(♭5\)/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Menor harmônico' }));
+  assert.ok(screen.getByRole('heading', { name: 'Campo harmônico de Dó menor' }));
+  assert.ok(screen.getByRole('button', { name: /^VG7/ }));
+  // Escolher outra tônica move o campo.
+  fireEvent.click(screen.getByRole('button', { name: 'G Sol' }));
+  assert.ok(screen.getByRole('heading', { name: 'Campo harmônico de Sol menor' }));
+});

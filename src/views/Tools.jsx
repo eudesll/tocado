@@ -3,13 +3,23 @@
  * do palco. Afinador e dicionário de acordes alternam por abas.
  * Rotas: #/utilitarios/afinador e #/utilitarios/acordes.
  * ========================================================================= */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon.jsx';
 import { Tuner } from '../components/Tuner.jsx';
 import { GuitarDiagram, PianoDiagram } from '../components/ChordDiagrams.jsx';
 import { navigate } from '../state/router.js';
-import { noteLocal } from '../lib/music.js';
-import { ROOTS, QUALITIES, chordInfo, parseChord, guitarVoicings, voicingMidi } from '../lib/chords.js';
+import { noteLocal, keyDisplayName } from '../lib/music.js';
+import {
+  ROOTS,
+  QUALITIES,
+  FIELD_MODES,
+  FUNCTION_NAMES,
+  chordInfo,
+  parseChord,
+  guitarVoicings,
+  voicingMidi,
+  harmonicField
+} from '../lib/chords.js';
 import { playNotes, canPlay } from '../lib/synth.js';
 import { pad2 } from '../lib/text.js';
 import { t } from '../i18n/index.ts';
@@ -37,6 +47,8 @@ export function Tools({ tab }) {
 
 function ChordDictionary() {
   const [root, setRoot] = useState('C');
+  // O campo harmônico segue a tônica escolhida, não o grau que se toca nele.
+  const [fieldKey, setFieldKey] = useState('C');
   const [quality, setQuality] = useState('');
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
@@ -57,6 +69,7 @@ function ChordDictionary() {
     setError('');
     setRoot(parsed.root);
     setQuality(parsed.quality);
+    setFieldKey(parsed.root);
   };
 
   return (
@@ -98,6 +111,7 @@ function ChordDictionary() {
             aria-pressed={root === r.id}
             onClick={() => {
               setRoot(r.id);
+              setFieldKey(r.id);
               setError('');
             }}
           >
@@ -122,6 +136,16 @@ function ChordDictionary() {
           </button>
         ))}
       </div>
+
+      <HarmonicField
+        fieldKey={fieldKey}
+        current={{ root, quality }}
+        onPick={(d) => {
+          setRoot(d.rootId);
+          setQuality(d.quality);
+          setError('');
+        }}
+      />
 
       <h3 className="sr-only">{t('Violão')}</h3>
       {voicings.length ? (
@@ -161,6 +185,104 @@ function ChordDictionary() {
         {canPlay() && (
           <button type="button" className="btn btn-line btn-sm" onClick={() => playNotes(pianoMidis, { strum: 0 })}>
             <Icon name="speaker" /> {t('Ouvir no teclado')}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const FUNCTION_ORDER = { T: 0, S: 1, D: 2 };
+
+/**
+ * Campo harmônico da tônica escolhida: os sete graus com numeral, acorde e
+ * função. Tocar num grau mostra o acorde acima sem tirar o campo do tom.
+ */
+function HarmonicField({ fieldKey, current, onPick }) {
+  const [mode, setMode] = useState('maior');
+  const [tetrads, setTetrads] = useState(false);
+  const [playing, setPlaying] = useState(-1);
+  const timers = useRef([]);
+  const field = useMemo(() => harmonicField(fieldKey, mode, tetrads), [fieldKey, mode, tetrads]);
+  const keyName = keyDisplayName(fieldKey + (mode === 'maior' ? '' : 'm'));
+
+  const stop = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setPlaying(-1);
+  };
+  useEffect(() => stop, []);
+  useEffect(stop, [fieldKey, mode, tetrads]);
+
+  // Toca os sete graus em sequência, cada um em posição fechada perto do Dó central.
+  const playField = () => {
+    stop();
+    field.forEach((d, i) => {
+      timers.current.push(
+        setTimeout(() => {
+          setPlaying(i);
+          const info = chordInfo(d.rootId, d.quality);
+          const base = 48 + info.root.pc + (info.root.pc < 5 ? 12 : 0);
+          playNotes(
+            info.notes.map((n) => base + n.interval),
+            { strum: 0.02, dur: 1.2 }
+          );
+        }, i * 620)
+      );
+    });
+    timers.current.push(setTimeout(() => setPlaying(-1), field.length * 620 + 400));
+  };
+
+  return (
+    <section className="hf" aria-labelledby="hfTitle">
+      <div className="hf-head">
+        <h3 id="hfTitle">{t('Campo harmônico de {tom}', { tom: keyName })}</h3>
+        <div className="hf-controls">
+          <div className="chips" role="group" aria-label={t('Modo do campo harmônico')}>
+            {Object.entries(FIELD_MODES).map(([id, m]) => (
+              <button key={id} type="button" className="filter-chip" aria-pressed={mode === id} onClick={() => setMode(id)}>
+                {t(m.label)}
+              </button>
+            ))}
+          </div>
+          <div className="chips" role="group" aria-label={t('Notas por acorde')}>
+            <button type="button" className="filter-chip" aria-pressed={!tetrads} onClick={() => setTetrads(false)}>
+              {t('Tríades')}
+            </button>
+            <button type="button" className="filter-chip" aria-pressed={tetrads} onClick={() => setTetrads(true)}>
+              {t('Tétrades')}
+            </button>
+          </div>
+        </div>
+      </div>
+      <ol className="hf-degrees">
+        {field.map((d, i) => {
+          const isCurrent = d.rootId === current.root && d.quality === current.quality;
+          return (
+            <li key={d.degree}>
+              <button
+                type="button"
+                className={'hf-degree hf-' + d.fn + (playing === i ? ' is-playing' : '')}
+                aria-pressed={isCurrent}
+                style={{ '--fn': FUNCTION_ORDER[d.fn] }}
+                onClick={() => onPick(d)}
+              >
+                <span className="hf-roman">{d.roman}</span>
+                <span className="hf-symbol">{d.symbol.replace(/b/g, '♭')}</span>
+                <span className="hf-fn">
+                  <i aria-hidden="true" />
+                  {t(FUNCTION_NAMES[d.fn])}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="hf-foot">
+        <p className="muted small">{t('Toque num grau para ver o acorde; o campo continua no tom de {tom}.', { tom: keyName })}</p>
+        {canPlay() && (
+          <button type="button" className="btn btn-line btn-sm" onClick={playing >= 0 ? stop : playField}>
+            <Icon name={playing >= 0 ? 'stop' : 'speaker'} /> {playing >= 0 ? t('Parar') : t('Ouvir o campo')}
           </button>
         )}
       </div>
